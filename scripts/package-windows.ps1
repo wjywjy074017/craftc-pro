@@ -1,0 +1,86 @@
+param(
+    [ValidateSet('x64', 'arm64', 'all')]
+    [string]$Architecture = 'x64',
+    [switch]$Sign
+)
+
+$ErrorActionPreference = 'Stop'
+$projectRoot = Split-Path -Parent $PSScriptRoot
+Set-Location $projectRoot
+
+$env:ELECTRON_MIRROR = 'https://npmmirror.com/mirrors/electron/'
+$env:ELECTRON_BUILDER_BINARIES_MIRROR = 'https://npmmirror.com/mirrors/electron-builder-binaries/'
+$env:CSC_IDENTITY_AUTO_DISCOVERY = 'false'
+
+$buildTools = Join-Path $projectRoot '.tmp\build-tools'
+$pnpmExe = Join-Path $buildTools 'pnpm.exe'
+if (Test-Path -LiteralPath $pnpmExe) {
+    $env:PATH = "$buildTools;$env:PATH"
+    $localPnpm = Join-Path $projectRoot 'node_modules\.bin\pnpm.exe'
+    if (-not (Test-Path -LiteralPath $localPnpm)) {
+        Copy-Item -LiteralPath $pnpmExe -Destination $localPnpm -Force
+    }
+}
+$rcedit = Join-Path $buildTools 'rcedit-x64.exe'
+if (Test-Path -LiteralPath $rcedit) {
+    $env:ELECTRON_BUILDER_RCEDIT_PATH = $buildTools
+}
+$signTool = (
+    Get-ChildItem -LiteralPath (Join-Path $projectRoot 'node_modules') `
+        -Filter signtool.exe -Recurse -ErrorAction SilentlyContinue |
+        Select-Object -First 1
+).FullName
+if ($signTool) {
+    $env:SIGNTOOL_PATH = $signTool
+}
+
+$node = if ($env:CODEX_MCP_NODE_PATH -and (Test-Path -LiteralPath $env:CODEX_MCP_NODE_PATH)) {
+    $env:CODEX_MCP_NODE_PATH
+} else {
+    (Get-Command node -ErrorAction Stop).Source
+}
+
+& $node 'node_modules\typescript\bin\tsc' --noEmit
+if ($LASTEXITCODE -ne 0) {
+    throw 'TypeScript validation failed.'
+}
+& $node 'node_modules\vite\bin\vite.js' build
+if ($LASTEXITCODE -ne 0) {
+    throw 'Application build failed.'
+}
+
+$architectures = if ($Architecture -eq 'all') {
+    @('x64', 'arm64')
+} else {
+    @($Architecture)
+}
+
+foreach ($arch in $architectures) {
+    $arguments = @(
+        'node_modules\electron-builder\cli.js',
+        '--win',
+        "--$arch"
+    )
+    $electronDist = Join-Path $projectRoot 'node_modules\electron\dist'
+    if ($arch -eq 'x64' -and (Test-Path -LiteralPath (Join-Path $electronDist 'electron.exe'))) {
+        $arguments += "--config.electronDist=$electronDist"
+    }
+    & $node @arguments
+    if ($LASTEXITCODE -ne 0) {
+        throw "Packaging failed for $arch."
+    }
+}
+
+if ($Sign) {
+    $package = Get-Content -Raw -LiteralPath (Join-Path $projectRoot 'package.json') |
+        ConvertFrom-Json
+    & powershell `
+        -NoProfile `
+        -ExecutionPolicy Bypass `
+        -File (Join-Path $PSScriptRoot 'sign-release.ps1') `
+        -Version $package.version `
+        -RequireTrustedPublisher
+    if ($LASTEXITCODE -ne 0) {
+        throw 'Release signing failed.'
+    }
+}
