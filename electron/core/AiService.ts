@@ -93,6 +93,14 @@ interface AiKeyProvider {
 }
 
 const PREVIEW_TTL_MS = 15 * 60_000
+const AI_MAX_TOKENS = 8192
+const AI_CACHE_VERSION = 'craftc-pro-ai-v5'
+const AI_IDLE_TIMEOUT_MS = 180_000
+const MAX_CONTINUATION_ROUNDS = 2
+const CONTINUATION_PROMPT =
+  '你上一次的回答因长度限制被截断。请从断点处直接继续输出剩余内容，不要重复已经输出的部分，不要添加解释、前言或新标题。如果停在代码块中间，请直接续写代码，不要重新开始代码块。'
+const TRUNCATION_WARNING =
+  'AI 输出达到长度上限，自动续写后仍可能不完整，请重试、拆分任务或缩小修改范围。'
 
 const MULTI_LANGUAGE_RULES = `
 多语言工程要求：
@@ -209,23 +217,46 @@ function normalizeUsage(value: unknown): AiUsage | null {
   }
 }
 
+function addUsage(current: AiUsage | null, next: AiUsage | null): AiUsage | null {
+  if (!next) return current
+  if (!current) return next
+  return {
+    promptTokens: current.promptTokens + next.promptTokens,
+    completionTokens: current.completionTokens + next.completionTokens,
+    totalTokens: current.totalTokens + next.totalTokens,
+    promptCacheHitTokens:
+      current.promptCacheHitTokens + next.promptCacheHitTokens,
+    promptCacheMissTokens:
+      current.promptCacheMissTokens + next.promptCacheMissTokens,
+  }
+}
+
 async function readAiResponse(
   response: Response,
   onDelta: (delta: string) => void,
-): Promise<{ content: string; usage: AiUsage | null }> {
+  onActivity: () => void = () => undefined,
+): Promise<{ content: string; usage: AiUsage | null; finishReason: string | null }> {
   const contentType = response.headers.get('content-type') ?? ''
   if (!contentType.includes('text/event-stream') || !response.body) {
     const raw = await response.text()
     const payload = JSON.parse(raw) as {
-      choices?: Array<{ message?: { content?: string } }>
+      choices?: Array<{
+        message?: { content?: string }
+        finish_reason?: string | null
+      }>
       error?: { message?: string }
       usage?: unknown
     }
     if (payload.error?.message) throw new Error(payload.error.message)
-    const content = payload.choices?.[0]?.message?.content?.trim()
-    if (!content) throw new Error('AI 服务返回内容为空。')
+    const content = payload.choices?.[0]?.message?.content
+    if (!content || !content.trim()) throw new Error('AI 服务返回内容为空。')
+    onActivity()
     onDelta(content)
-    return { content, usage: normalizeUsage(payload.usage) }
+    return {
+      content,
+      usage: normalizeUsage(payload.usage),
+      finishReason: payload.choices?.[0]?.finish_reason ?? null,
+    }
   }
 
   const reader = response.body.getReader()
@@ -234,6 +265,7 @@ async function readAiResponse(
   let content = ''
   let finished = false
   let latestUsage: AiUsage | null = null
+  let finishReason: string | null = null
 
   const processEvent = (event: string) => {
     const data = event
@@ -248,12 +280,18 @@ async function readAiResponse(
     }
     try {
       const payload = JSON.parse(data) as {
-        choices?: Array<{ delta?: { content?: string } }>
+        choices?: Array<{
+          delta?: { content?: string }
+          finish_reason?: string | null
+        }>
         error?: { message?: string }
         usage?: unknown
       }
       if (payload.error?.message) throw new Error(payload.error.message)
-      const delta = payload.choices?.[0]?.delta?.content
+      onActivity()
+      const choice = payload.choices?.[0]
+      if (choice?.finish_reason) finishReason = choice.finish_reason
+      const delta = choice?.delta?.content
       if (delta) {
         content += delta
         onDelta(delta)
@@ -275,9 +313,8 @@ async function readAiResponse(
   pending += decoder.decode()
   if (pending.trim()) processEvent(pending)
 
-  const normalized = content.trim()
-  if (!normalized) throw new Error('AI 服务返回内容为空。')
-  return { content: normalized, usage: latestUsage }
+  if (!content.trim()) throw new Error('AI 服务返回内容为空。')
+  return { content, usage: latestUsage, finishReason }
 }
 
 export class AiService {
@@ -331,10 +368,10 @@ export class AiService {
 
     const cacheKey = sha256(
       [
-        'craftc-pro-ai-v4',
+        AI_CACHE_VERSION,
         language,
         request.action,
-        request.action === 'generate' ? '8192' : '4096',
+        String(AI_MAX_TOKENS),
         endpoint,
         model,
         sourceContextHash([source]),
@@ -362,49 +399,92 @@ export class AiService {
     this.activeController?.abort()
     const controller = new AbortController()
     this.activeController = controller
-    const timeout = setTimeout(() => controller.abort(), 180_000)
-    let content: string
+    let timedOut = false
+    let timeout: ReturnType<typeof setTimeout> | null = null
+    const armTimeout = () => {
+      if (timeout) clearTimeout(timeout)
+      timeout = setTimeout(() => {
+        timedOut = true
+        controller.abort()
+      }, AI_IDLE_TIMEOUT_MS)
+    }
+    const baseMessages = [
+      { role: 'system', content: systemMessage },
+      ...history,
+      { role: 'user', content: userPrompt },
+    ]
+    let content = ''
     let usage: AiUsage | null = null
+    let truncated = false
     try {
-      const response = await httpFetch(endpoint, {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${apiKey}`,
-            'Content-Type': 'application/json',
-            Accept: 'text/event-stream',
-          },
-          body: JSON.stringify({
-            model,
-            messages: [
-              { role: 'system', content: systemMessage },
-              ...history,
-              { role: 'user', content: userPrompt },
-            ],
-            temperature: 0,
-            max_tokens: request.action === 'generate' ? 8192 : 4096,
-            stream: true,
-            stream_options: { include_usage: true },
-          }),
-          signal: controller.signal,
-        },
-      )
-      if (!response.ok) {
-        const raw = await response.text()
-        throw new Error(`AI 服务返回 ${response.status}：${raw.slice(0, 500)}`)
+      for (let round = 0; round <= MAX_CONTINUATION_ROUNDS; round += 1) {
+        if (controller.signal.aborted) {
+          throw new Error('AI 请求已取消。')
+        }
+        timedOut = false
+        armTimeout()
+        try {
+          const response = await httpFetch(endpoint, {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${apiKey}`,
+              'Content-Type': 'application/json',
+              Accept: 'text/event-stream',
+            },
+            body: JSON.stringify({
+              model,
+              messages:
+                round === 0
+                  ? baseMessages
+                  : [
+                      ...baseMessages,
+                      { role: 'assistant', content },
+                      { role: 'user', content: CONTINUATION_PROMPT },
+                    ],
+              temperature: 0,
+              max_tokens: AI_MAX_TOKENS,
+              stream: true,
+              stream_options: { include_usage: true },
+            }),
+            signal: controller.signal,
+          })
+          if (!response.ok) {
+            const raw = await response.text()
+            throw new Error(
+              `AI 服务返回 ${response.status}：${raw.slice(0, 500)}`,
+            )
+          }
+          const result = await readAiResponse(response, onDelta, armTimeout)
+          content += result.content
+          usage = addUsage(usage, result.usage)
+          truncated = result.finishReason === 'length'
+          if (!truncated) break
+        } catch (error) {
+          if (controller.signal.aborted) throw error
+          if (round > 0) {
+            truncated = true
+            break
+          }
+          throw error
+        }
       }
-      const result = await readAiResponse(response, onDelta)
-      content = result.content
-      usage = result.usage
     } catch (error) {
-      if (controller.signal.aborted && this.activeController !== controller) {
+      if (controller.signal.aborted) {
+        if (timedOut) {
+          throw new Error('AI 请求超时：长时间没有新输出，已中止，请重试。')
+        }
         throw new Error('AI 请求已取消。')
       }
       throw error
     } finally {
-      clearTimeout(timeout)
+      if (timeout) clearTimeout(timeout)
       if (this.activeController === controller) this.activeController = null
     }
-    await this.writeCache(cacheKey, content, usage)
+    content = content.trim()
+    if (!content) throw new Error('AI 服务返回内容为空。')
+    if (!truncated) {
+      await this.writeCache(cacheKey, content, usage)
+    }
     return this.prepareResponse(
       project,
       relativePath,
@@ -412,6 +492,7 @@ export class AiService {
       request.action,
       false,
       usage,
+      truncated ? TRUNCATION_WARNING : null,
     )
   }
 
@@ -559,7 +640,10 @@ export class AiService {
     action: AiAction,
     cached: boolean,
     usage: AiUsage | null,
+    extraWarning: string | null = null,
   ): Promise<AiResponse> {
+    const combineWarning = (warning: string | null): string | null =>
+      [warning, extraWarning].filter(Boolean).join(' ') || null
     const parsed = supportsPatch(action)
       ? parseAiPatches(
           content,
@@ -572,7 +656,9 @@ export class AiService {
         response: content,
         patches: [],
         previewToken: null,
-        warning: parsed.warning ?? '未提取到可应用代码块，结果已丢弃。',
+        warning: combineWarning(
+          parsed.warning ?? '未提取到可应用代码块，结果已丢弃。',
+        ),
         cached,
         usage,
       }
@@ -583,7 +669,9 @@ export class AiService {
         response: content,
         patches: [],
         previewToken: null,
-        warning: `${staticCheck.error ?? '本地静态检查失败，已丢弃'} AI 结果未写入磁盘。`,
+        warning: combineWarning(
+          `${staticCheck.error ?? '本地静态检查失败，已丢弃'} AI 结果未写入磁盘。`,
+        ),
         cached,
         usage,
       }
@@ -613,7 +701,7 @@ export class AiService {
       response: content,
       patches,
       previewToken,
-      warning: parsed.warning,
+      warning: combineWarning(parsed.warning),
       cached,
       usage,
     }

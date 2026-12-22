@@ -446,4 +446,170 @@ describe('AiService 防呆闭环', () => {
     })
     expect(requestHistory.length).toBeGreaterThan(1)
   })
+
+  it('输出因长度被截断时自动续写并合并完整结果', async () => {
+    const root = await project()
+    let call = 0
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => {
+      call += 1
+      if (call === 1) {
+        return new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: { content: '第一段\n' },
+                finish_reason: 'length',
+              },
+            ],
+            usage: { prompt_tokens: 10, completion_tokens: 4, total_tokens: 14 },
+          }),
+          { status: 200 },
+        )
+      }
+      return new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: { content: '第二段\n' },
+              finish_reason: 'stop',
+            },
+          ],
+          usage: { prompt_tokens: 12, completion_tokens: 3, total_tokens: 15 },
+        }),
+        { status: 200 },
+      )
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const service = new AiService(
+      { getApiKey: async () => 'test-key' },
+      path.join(root, '.cache'),
+    )
+    const request = {
+      root,
+      relativePath: 'main.c',
+      action: 'explain' as const,
+      instruction: '解释当前程序',
+    }
+    const response = await service.request(request)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(response.response).toBe('第一段\n第二段')
+    expect(response.warning).toBeNull()
+    expect(response.usage?.totalTokens).toBe(29)
+    const firstBody = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))
+    expect(firstBody.max_tokens).toBe(8192)
+    const secondBody = JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body))
+    expect(secondBody.messages.at(-2)).toEqual({
+      role: 'assistant',
+      content: '第一段\n',
+    })
+    expect(secondBody.messages.at(-1)).toEqual({
+      role: 'user',
+      content: expect.stringContaining('断点'),
+    })
+    const cached = await service.request(request)
+    expect(cached.cached).toBe(true)
+    expect(cached.response).toBe('第一段\n第二段')
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('续写达到上限后仍被截断时不写缓存并给出提示', async () => {
+    const root = await project()
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) =>
+      new Response(
+        JSON.stringify({
+          choices: [
+            { message: { content: '片段' }, finish_reason: 'length' },
+          ],
+        }),
+        { status: 200 },
+      ),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    const service = new AiService(
+      { getApiKey: async () => 'test-key' },
+      path.join(root, '.cache'),
+    )
+    const response = await service.request({
+      root,
+      relativePath: 'main.c',
+      action: 'explain',
+      instruction: '解释当前程序',
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    expect(response.response).toBe('片段片段片段')
+    expect(response.warning).toContain('长度上限')
+    expect((await service.getCacheInfo()).entries).toBe(0)
+  })
+
+  it('流式响应遇到 finish_reason=length 时自动续写', async () => {
+    const root = await project()
+    const sse = (payload: unknown) => `data: ${JSON.stringify(payload)}\n\n`
+    const makeStream = (chunks: string[]) =>
+      new ReadableStream<Uint8Array>({
+        start(controller) {
+          const encoder = new TextEncoder()
+          for (const chunk of chunks) controller.enqueue(encoder.encode(chunk))
+          controller.close()
+        },
+      })
+    let call = 0
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => {
+      call += 1
+      const chunks =
+        call === 1
+          ? [
+              sse({
+                choices: [{ delta: { content: '### FILE: main.c\n```c\n' } }],
+              }),
+              sse({
+                choices: [
+                  {
+                    delta: { content: 'int main(void) {' },
+                    finish_reason: 'length',
+                  },
+                ],
+              }),
+              'data: [DONE]\n\n',
+            ]
+          : [
+              sse({
+                choices: [
+                  {
+                    delta: { content: ' return 0; }\n```' },
+                    finish_reason: 'stop',
+                  },
+                ],
+              }),
+              'data: [DONE]\n\n',
+            ]
+      return new Response(makeStream(chunks), {
+        status: 200,
+        headers: { 'Content-Type': 'text/event-stream' },
+      })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const service = new AiService(
+      { getApiKey: async () => 'test-key' },
+      path.join(root, '.cache'),
+    )
+    const deltas: string[] = []
+    const response = await service.request(
+      {
+        root,
+        relativePath: 'main.c',
+        action: 'generate',
+        instruction: '生成主程序',
+      },
+      (delta) => deltas.push(delta),
+    )
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(deltas.join('')).toBe(
+      '### FILE: main.c\n```c\nint main(void) { return 0; }\n```',
+    )
+    expect(response.response).toBe(
+      '### FILE: main.c\n```c\nint main(void) { return 0; }\n```',
+    )
+    expect(response.patches).toHaveLength(1)
+    expect(response.warning).toBeNull()
+  })
 })

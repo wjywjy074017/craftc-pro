@@ -949,6 +949,10 @@ export default function App() {
           }
         }
         await refreshProject()
+        clearDiagnostics()
+        setDiagnosticCount(0)
+        terminalErrorsRef.current = ''
+        setStatusMessage('AI 修改已应用，编译诊断已清除')
         setShowDiff(false)
         setAiResponse(null)
         showToast(`${result.message} 已创建本地快照。`)
