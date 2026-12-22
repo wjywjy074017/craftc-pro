@@ -1,11 +1,22 @@
 # CraftC Pro
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/wjywjy074017/craftc-pro)](https://github.com/wjywjy074017/craftc-pro/releases/latest)
 [![Platform: Windows](https://img.shields.io/badge/Platform-Windows-0078D6.svg)](#系统要求)
 [![Electron](https://img.shields.io/badge/Electron-37-47848F.svg)](https://www.electronjs.org/)
 [![React](https://img.shields.io/badge/React-19-61DAFB.svg)](https://react.dev/)
 
 CraftC Pro 是一个面向 Windows 的本地多语言桌面 IDE，支持 C、C++、Java 和 Python 的编辑、编译、运行、调试与 AI 辅助。项目使用 Electron + React + TypeScript 构建，代码编辑和程序运行都在本机完成，不依赖云端 IDE。
+
+## 下载安装
+
+从 [GitHub Releases](https://github.com/wjywjy074017/craftc-pro/releases/latest) 下载最新 Windows x64 安装包：
+
+- [CraftC-Pro-0.5.1-Setup-x64.exe](https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.1/CraftC-Pro-0.5.1-Setup-x64.exe)
+- [SHA256SUMS.txt](https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.1/SHA256SUMS.txt)
+- [安装说明](https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.1/INSTALL-zh-CN.txt)
+
+安装包已内置 GCC/G++、OpenJDK、CPython、clangd、Pyright 和 JDT LS，无需单独安装编译环境。安装包使用本地开发证书签名，首次运行可能出现 Windows SmartScreen 提示，请先核对 SHA-256。
 
 ![语言首页](artifacts/language-home.png)
 
