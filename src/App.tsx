@@ -1524,6 +1524,7 @@ export default function App() {
       {showDiff && aiResponse && aiResponse.patches.length > 0 && (
         <DiffModal
           patches={aiResponse.patches}
+          language={aiAssistantLanguage}
           theme={resolvedTheme}
           busy={applyingPatch}
           onApply={() => void applyAiPatch()}

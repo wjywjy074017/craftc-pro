@@ -2721,13 +2721,15 @@ textarea:focus-visible {
   box-shadow: 0 0 0 2px var(--ai-soft);
 }
 
-.ai-panel[class*="language-tone-"] .ai-submit.primary-button {
+.ai-panel[class*="language-tone-"] .ai-submit.primary-button,
+.ai-panel[class*="language-tone-"] .diff-trigger.primary-button {
   color: #081016;
   background: var(--ai-accent);
   box-shadow: 0 7px 20px var(--ai-soft);
 }
 
-.ai-panel[class*="language-tone-"] .ai-submit.primary-button:hover {
+.ai-panel[class*="language-tone-"] .ai-submit.primary-button:hover,
+.ai-panel[class*="language-tone-"] .diff-trigger.primary-button:hover {
   background: var(--ai-accent);
   filter: brightness(1.08);
 }
@@ -2763,6 +2765,27 @@ textarea:focus-visible {
   background: var(--ai-soft);
 }
 
+/* Diff 预览弹窗同样沿用当前语言色。 */
+.diff-modal[class*="language-tone-"] .panel-kicker {
+  color: var(--lang-accent);
+}
+
+.diff-modal[class*="language-tone-"] .diff-tabs button.active {
+  color: var(--lang-accent);
+  background: var(--lang-soft);
+}
+
+.diff-modal[class*="language-tone-"] .primary-button {
+  color: #081016;
+  background: var(--lang-accent);
+  box-shadow: 0 7px 20px var(--lang-soft);
+}
+
+.diff-modal[class*="language-tone-"] .primary-button:hover {
+  background: var(--lang-accent);
+  filter: brightness(1.08);
+}
+
 :root[data-theme="light"] .ai-panel[class*="language-tone-"] .panel-kicker,
 :root[data-theme="light"] .ai-panel[class*="language-tone-"] .project-title,
 :root[data-theme="light"] .ai-panel[class*="language-tone-"] .onboarding-spark,
@@ -2771,5 +2794,10 @@ textarea:focus-visible {
 :root[data-theme="light"] .ai-panel[class*="language-tone-"] .ai-safety-note,
 :root[data-theme="light"] .ai-button[class*="language-tone-"],
 :root[data-theme="light"] .ai-button[class*="language-tone-"].active {
+  color: var(--ai-accent-strong);
+}
+
+:root[data-theme="light"] .diff-modal[class*="language-tone-"] .panel-kicker,
+:root[data-theme="light"] .diff-modal[class*="language-tone-"] .diff-tabs button.active {
   color: var(--ai-accent-strong);
 }

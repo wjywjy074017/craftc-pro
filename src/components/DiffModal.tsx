@@ -1,11 +1,12 @@
 import { DiffEditor } from '@monaco-editor/react'
 import { useEffect, useState } from 'react'
-import type { AiPatchFile } from '../../shared/types'
+import type { AiPatchFile, LanguageId } from '../../shared/types'
 import { monaco } from '../monaco'
 import type { ResolvedTheme } from '../theme'
 
 interface DiffModalProps {
   patches: AiPatchFile[]
+  language: LanguageId | null
   theme: ResolvedTheme
   busy: boolean
   onApply: () => void
@@ -14,6 +15,7 @@ interface DiffModalProps {
 
 export function DiffModal({
   patches,
+  language,
   theme,
   busy,
   onApply,
@@ -42,7 +44,9 @@ export function DiffModal({
 
   return (
     <div className="modal-backdrop">
-      <section className="diff-modal">
+      <section
+        className={`diff-modal ${language ? `language-tone-${language}` : ''}`}
+      >
         <header className="modal-header">
           <div>
             <span className="panel-kicker">SAFE APPLY</span>
