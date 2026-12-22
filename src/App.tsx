@@ -26,6 +26,7 @@ import { AiPanel } from './components/AiPanel'
 import { ChatHistoryDialog } from './components/ChatHistoryDialog'
 import { DiffModal } from './components/DiffModal'
 import { EditorPane } from './components/EditorPane'
+import { Icon } from './components/Icon'
 import { DebugPanel } from './debug/DebugPanel'
 import { useDebugSession } from './debug/useDebugSession'
 import type { DebugStatus } from '../shared/debug-types'
@@ -98,6 +99,14 @@ function clearSkippedUpdateVersion(): void {
   }
 }
 
+function shouldPromptUpdate(state: UpdateState): boolean {
+  if (!state.release) return false
+  if (state.status !== 'available' && state.status !== 'downloaded') {
+    return false
+  }
+  return readSkippedUpdateVersion() !== state.release.version
+}
+
 type NameDialogState =
   | {
       mode: 'create'
@@ -153,6 +162,10 @@ export default function App() {
   const [updateState, setUpdateState] = useState<UpdateState | null>(null)
   const [updateDialogOpen, setUpdateDialogOpen] = useState(false)
   const updateInstallIntentRef = useRef(false)
+  const updateSaveAllRef = useRef<(quiet?: boolean) => Promise<boolean>>(
+    async () => true,
+  )
+  const updateDirtyPathsRef = useRef<string[]>([])
   const [apiKeyState, setApiKeyState] = useState<ApiKeyState | null>(null)
   const [lspStatuses, setLspStatuses] = useState<LspServerStatus[]>([])
   const [terminalVisible, setTerminalVisible] = useState(true)
@@ -237,6 +250,7 @@ export default function App() {
       ),
     [contents, savedContents],
   )
+  updateDirtyPathsRef.current = dirtyPaths
 
   useEffect(() => {
     setAiHistory([])
@@ -469,11 +483,7 @@ export default function App() {
     const unsubscribe = window.craftc.update.onState((next) => {
       if (cancelled) return
       setUpdateState(next)
-      if (
-        next.status === 'available' &&
-        next.release &&
-        readSkippedUpdateVersion() !== next.release.version
-      ) {
+      if (shouldPromptUpdate(next)) {
         setUpdateDialogOpen(true)
       }
     })
@@ -482,11 +492,7 @@ export default function App() {
       .then((initial) => {
         if (cancelled) return
         setUpdateState(initial)
-        if (
-          initial.status === 'available' &&
-          initial.release &&
-          readSkippedUpdateVersion() !== initial.release.version
-        ) {
+        if (shouldPromptUpdate(initial)) {
           setUpdateDialogOpen(true)
         }
       })
@@ -620,6 +626,7 @@ export default function App() {
       return false
     }
   }, [contents, dirtyPaths, showToast, tabs])
+  updateSaveAllRef.current = saveAll
 
   const runActive = useCallback(async (mode: RunMode = 'run') => {
     if (!activePathRef.current || running) return
@@ -681,27 +688,57 @@ export default function App() {
     }
   }, [showToast])
 
+  const applyDownloadedUpdate = useCallback(async () => {
+    if (!updateInstallIntentRef.current) return
+    if (updateDirtyPathsRef.current.length > 0) {
+      const saved = await updateSaveAllRef.current(true)
+      if (!saved) {
+        updateInstallIntentRef.current = false
+        showToast('未保存的修改保存失败，已取消安装更新。')
+        return
+      }
+    }
+    if (!updateInstallIntentRef.current) return
+    try {
+      const result = await window.craftc.update.install()
+      if (result.status === 'error') {
+        updateInstallIntentRef.current = false
+        showToast(result.error || '安装更新失败')
+      }
+    } catch (error) {
+      updateInstallIntentRef.current = false
+      showToast(`安装更新失败：${errorMessage(error)}`)
+    }
+  }, [showToast])
+
   const startUpdateDownload = useCallback(async () => {
     updateInstallIntentRef.current = true
     clearSkippedUpdateVersion()
     try {
       const result = await window.craftc.update.download()
-      if (result.status === 'downloaded' && updateInstallIntentRef.current) {
-        await window.craftc.update.install()
+      if (result.status === 'downloaded') {
+        if (updateInstallIntentRef.current) {
+          await applyDownloadedUpdate()
+        } else {
+          showToast(
+            `v${result.release?.version ?? ''} 更新包已下载并通过校验，可在“设置 → 软件更新”中安装。`,
+          )
+        }
+      } else if (result.status === 'error') {
+        updateInstallIntentRef.current = false
+        showToast(result.error || '更新下载失败，请稍后重试。')
       }
     } catch (error) {
+      updateInstallIntentRef.current = false
       showToast(`更新失败：${errorMessage(error)}`)
     }
-  }, [showToast])
+  }, [applyDownloadedUpdate, showToast])
 
   const installDownloadedUpdate = useCallback(async () => {
     updateInstallIntentRef.current = true
-    try {
-      await window.craftc.update.install()
-    } catch (error) {
-      showToast(`安装更新失败：${errorMessage(error)}`)
-    }
-  }, [showToast])
+    clearSkippedUpdateVersion()
+    await applyDownloadedUpdate()
+  }, [applyDownloadedUpdate])
 
   const closeUpdateDialog = useCallback(() => {
     updateInstallIntentRef.current = false
@@ -1182,7 +1219,7 @@ export default function App() {
           aria-label="打开或关闭工程资源管理器"
           aria-pressed={explorerOpen}
         >
-          <span>☰</span>
+          <Icon name="menu" />
         </button>
         <button
           className="toolbar-button"
@@ -1190,7 +1227,7 @@ export default function App() {
           title="选择工程目录"
           aria-label="选择工程目录"
         >
-          <span>⌂</span>
+          <Icon name="folder" />
           <span className="toolbar-label">打开工程</span>
         </button>
         <button
@@ -1204,7 +1241,7 @@ export default function App() {
           title="返回语言首页"
           aria-label="返回语言首页"
         >
-          <span>◈</span>
+          <Icon name="home" />
           <span className="toolbar-label">语言首页</span>
         </button>
         <button
@@ -1214,7 +1251,7 @@ export default function App() {
           title="Ctrl+S"
           aria-label="保存全部"
         >
-          <span>▣</span>
+          <Icon name="save" />
           <span className="toolbar-label">保存全部</span>
           {dirtyPaths.length > 0 && <b className="badge">{dirtyPaths.length}</b>}
         </button>
@@ -1229,7 +1266,7 @@ export default function App() {
           title={resolvedTheme === 'dark' ? '切换到白天模式' : '切换到黑夜模式'}
           aria-label={resolvedTheme === 'dark' ? '切换到白天模式' : '切换到黑夜模式'}
         >
-          <span>{resolvedTheme === 'dark' ? '☀' : '☾'}</span>
+          <Icon name={resolvedTheme === 'dark' ? 'sun' : 'moon'} />
         </button>
         <button
           className="toolbar-button"
@@ -1237,7 +1274,7 @@ export default function App() {
           title="设置"
           aria-label="打开设置"
         >
-          <span>⚙</span>
+          <Icon name="settings" />
         </button>
         <button
           className={`toolbar-button ai-button ${aiAssistantLanguage ? `language-tone-${aiAssistantLanguage}` : ''} ${aiOpen ? 'active' : ''}`}
@@ -1246,12 +1283,13 @@ export default function App() {
           aria-label={aiOpen ? '关闭 AI 助手' : '打开 AI 助手'}
           aria-pressed={aiOpen}
         >
-          <span>✦</span>
+          <Icon name="sparkles" />
           <span className="toolbar-label">AI 助手</span>
         </button>
         {running ? (
           <button className="stop-button" onClick={() => void stopActive()}>
-            ■ 停止
+            <Icon name="stop" size={13} />
+            停止
           </button>
         ) : (
           <>
@@ -1262,7 +1300,8 @@ export default function App() {
                 disabled={!isRunnableSourcePath(activePath)}
                 title="启动 Python 交互式 REPL"
               >
-                &gt;_ REPL
+                <Icon name="terminal" size={14} />
+                REPL
               </button>
             )}
             <button
@@ -1271,7 +1310,8 @@ export default function App() {
               disabled={!activePath || !isRunnableSourcePath(activePath)}
               title="F5"
             >
-              ▶ 运行
+              <Icon name="play" size={14} />
+              运行
             </button>
           </>
         )}
@@ -1705,7 +1745,10 @@ export default function App() {
           onDownload={() => void startUpdateDownload()}
           onInstall={() => void installDownloadedUpdate()}
           onCancelDownload={() => {
-            void window.craftc.update.cancelDownload().catch(() => undefined)
+            updateInstallIntentRef.current = false
+            void window.craftc.update.cancelDownload().catch((error) => {
+              showToast(`取消下载失败：${errorMessage(error)}`)
+            })
           }}
           onOpenRelease={(url) => void openUpdateReleasePage(url)}
         />

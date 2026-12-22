@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { ChatHistorySession } from '../../shared/types'
+import { Icon } from './Icon'
 
 interface ChatHistoryDialogProps {
   sessions: ChatHistorySession[]
@@ -83,7 +84,7 @@ export function ChatHistoryDialog({
             disabled={busy}
             aria-label="关闭历史对话"
           >
-            ×
+            <Icon name="close" size={18} />
           </button>
         </header>
 

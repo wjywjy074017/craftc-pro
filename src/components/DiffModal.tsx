@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import type { AiPatchFile, LanguageId } from '../../shared/types'
 import { monaco } from '../monaco'
 import type { ResolvedTheme } from '../theme'
+import { Icon } from './Icon'
 
 interface DiffModalProps {
   patches: AiPatchFile[]
@@ -52,8 +53,8 @@ export function DiffModal({
             <span className="panel-kicker">SAFE APPLY</span>
             <h2>AI 修改预览</h2>
           </div>
-          <button className="icon-button" onClick={onClose} disabled={busy}>
-            ×
+          <button className="icon-button" onClick={onClose} disabled={busy} aria-label="关闭预览">
+            <Icon name="close" size={18} />
           </button>
         </header>
         <div className="diff-note">

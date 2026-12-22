@@ -8,6 +8,7 @@ import type {
 } from '../../shared/types'
 import { LANGUAGE_PROFILES } from '../languageProfiles'
 import { languageLabel } from '../utils'
+import { Icon } from './Icon'
 
 interface AiPanelProps {
   response: AiResponse | null
@@ -90,8 +91,8 @@ export function AiPanel({
               新对话
             </button>
           )}
-          <button className="icon-button" onClick={onClose}>
-            ×
+          <button className="icon-button" onClick={onClose} aria-label="关闭 AI 助手">
+            <Icon name="close" size={18} />
           </button>
         </div>
       </div>

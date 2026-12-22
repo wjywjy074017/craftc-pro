@@ -44,6 +44,9 @@ export class UpdateService {
             windowsHide: true,
           },
         )
+        if (!helper.pid) {
+          throw new Error('无法启动更新安装脚本，请稍后重试。')
+        }
         helper.unref()
       },
     })
@@ -74,9 +77,18 @@ export class UpdateService {
   }
 
   async openReleasePage(url: string): Promise<void> {
-    if (!url.startsWith(RELEASE_PAGE_PREFIX)) {
-      throw new Error('仅支持打开 CraftC Pro 的 GitHub 发布页面。')
+    let safe = false
+    try {
+      const parsed = new URL(url)
+      const prefix = new URL(RELEASE_PAGE_PREFIX)
+      safe =
+        parsed.protocol === 'https:' &&
+        parsed.hostname === prefix.hostname &&
+        parsed.pathname.startsWith(prefix.pathname)
+    } catch {
+      safe = false
     }
+    if (!safe) throw new Error('仅支持打开 CraftC Pro 的 GitHub 发布页面。')
     await shell.openExternal(url)
   }
 }

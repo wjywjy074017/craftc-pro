@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type {
   AiCacheInfo,
   AiProviderConfig,
@@ -8,6 +8,16 @@ import type {
   UpdateState,
 } from '../../shared/types'
 import type { ResolvedTheme, ThemeMode } from '../theme'
+import { Icon } from './Icon'
+
+const SETTINGS_SECTIONS = [
+  { id: 'appearance', label: '\u5916\u89c2' },
+  { id: 'ai', label: 'AI \u670d\u52a1' },
+  { id: 'runtime', label: '\u8fd0\u884c\u65f6' },
+  { id: 'update', label: '\u8f6f\u4ef6\u66f4\u65b0' },
+] as const
+
+type SettingsSectionId = (typeof SETTINGS_SECTIONS)[number]['id']
 
 interface SettingsModalProps {
   apiKeyState: ApiKeyState | null
@@ -47,6 +57,27 @@ function describeUpdate(state: UpdateState | null): string {
   }
 }
 
+function updateStatusLabel(state: UpdateState | null): string {
+  switch (state?.status) {
+    case 'checking':
+      return '检查中'
+    case 'up-to-date':
+      return '已是最新'
+    case 'available':
+      return '发现新版本'
+    case 'downloading':
+      return '下载中'
+    case 'downloaded':
+      return '等待安装'
+    case 'installing':
+      return '安装中'
+    case 'error':
+      return '更新失败'
+    default:
+      return '待检查'
+  }
+}
+
 export function SettingsModal({
   apiKeyState,
   runtimes,
@@ -73,6 +104,39 @@ export function SettingsModal({
   const [overrides, setOverrides] = useState<RuntimeOverrides>({})
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const [activeSection, setActiveSection] =
+    useState<SettingsSectionId>('appearance')
+  const scrollRef = useRef<HTMLDivElement | null>(null)
+  const sectionRefs = useRef<
+    Partial<Record<SettingsSectionId, HTMLElement | null>>
+  >({})
+
+  const jumpToSection = (id: SettingsSectionId) => {
+    const container = scrollRef.current
+    const section = sectionRefs.current[id]
+    if (!container || !section) return
+    const top =
+      section.getBoundingClientRect().top -
+      container.getBoundingClientRect().top +
+      container.scrollTop -
+      12
+    container.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
+    setActiveSection(id)
+  }
+
+  const handleScroll = () => {
+    const container = scrollRef.current
+    if (!container) return
+    const containerTop = container.getBoundingClientRect().top
+    let current: SettingsSectionId = 'appearance'
+    for (const item of SETTINGS_SECTIONS) {
+      const section = sectionRefs.current[item.id]
+      if (section && section.getBoundingClientRect().top - containerTop <= 24) {
+        current = item.id
+      }
+    }
+    setActiveSection(current)
+  }
 
   useEffect(() => {
     void Promise.all([
@@ -85,6 +149,14 @@ export function SettingsModal({
       setCacheInfo(aiCacheInfo)
     })
   }, [])
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !busy) onClose()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [busy, onClose])
 
   const saveKey = async () => {
     setBusy(true)
@@ -206,13 +278,46 @@ export function SettingsModal({
             <span className="panel-kicker">CONFIGURATION</span>
             <h2>设置</h2>
           </div>
-          <button className="icon-button" onClick={onClose}>
-            ×
+          <button className="icon-button" onClick={onClose} aria-label="关闭设置">
+            <Icon name="close" size={18} />
           </button>
         </header>
 
-        <div className="settings-scroll">
-          <section className="settings-section">
+        <nav className="settings-nav" aria-label={'\u8bbe\u7f6e\u5206\u533a'}>
+          {SETTINGS_SECTIONS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={activeSection === item.id ? 'active' : ''}
+              onClick={() => jumpToSection(item.id)}
+              aria-current={activeSection === item.id ? 'true' : undefined}
+            >
+              {item.label}
+              {item.id === 'update' &&
+              ['available', 'downloaded', 'error'].includes(
+                updateState?.status ?? '',
+              ) ? (
+                <span
+                  className={`settings-nav-dot status-${updateState?.status ?? 'idle'}`}
+                  aria-hidden="true"
+                />
+              ) : null}
+            </button>
+          ))}
+        </nav>
+
+        <div
+          className="settings-scroll"
+          ref={scrollRef}
+          onScroll={handleScroll}
+        >
+          <section
+            className="settings-section"
+            id="settings-appearance"
+            ref={(el) => {
+              sectionRefs.current.appearance = el
+            }}
+          >
             <h3>外观</h3>
             <p>
               主题会同步应用到编辑器、终端、Diff 和整个应用。
@@ -236,7 +341,13 @@ export function SettingsModal({
             </div>
           </section>
 
-          <section className="settings-section">
+          <section
+            className="settings-section"
+            id="settings-ai"
+            ref={(el) => {
+              sectionRefs.current.ai = el
+            }}
+          >
             <h3>AI 服务</h3>
             <p>
               Key 使用 Electron safeStorage 加密，仅在主进程读取。
@@ -326,7 +437,13 @@ export function SettingsModal({
             </div>
           </section>
 
-          <section className="settings-section">
+          <section
+            className="settings-section"
+            id="settings-runtime"
+            ref={(el) => {
+              sectionRefs.current.runtime = el
+            }}
+          >
             <h3>运行时路径</h3>
             <p>留空时自动从 PATH 和环境变量探测。</p>
             <div className="runtime-status-list">
@@ -354,12 +471,30 @@ export function SettingsModal({
             </button>
           </section>
 
-          <section className="settings-section">
-            <h3>软件更新</h3>
-            <p>
-              当前版本：<strong>v{updateState?.currentVersion ?? '—'}</strong>。
-              {describeUpdate(updateState)}
-            </p>
+          <section
+            className="settings-section update-settings-section"
+            id="settings-update"
+            ref={(el) => {
+              sectionRefs.current.update = el
+            }}
+          >
+            <div className="settings-section-head">
+              <div>
+                <span className="panel-kicker">UPDATES</span>
+                <h3>软件更新</h3>
+              </div>
+              <span
+                className={`settings-status-pill status-${updateState?.status ?? 'idle'}`}
+              >
+                {updateStatusLabel(updateState)}
+              </span>
+            </div>
+            <div className="update-settings-copy">
+              <span className="settings-version-chip">
+                当前版本 v{updateState?.currentVersion ?? '—'}
+              </span>
+              <span>{describeUpdate(updateState)}</span>
+            </div>
             <div className="settings-actions">
               <button
                 className="primary-button"
@@ -379,6 +514,9 @@ export function SettingsModal({
                 </button>
               ) : null}
             </div>
+            <p className="update-settings-note">
+              启动后会自动检查 GitHub 最新正式版本；安装包下载完成后会进行 SHA-256 校验，通过后即可一键安装并重启。
+            </p>
           </section>
           {message && <div className="settings-message">{message}</div>}
         </div>

@@ -1,6 +1,8 @@
+import { useEffect, useRef } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import type { UpdateState } from '../../shared/types'
+import { Icon } from './Icon'
 
 interface UpdateDialogProps {
   state: UpdateState
@@ -38,52 +40,79 @@ export function UpdateDialog({
   onCancelDownload,
   onOpenRelease,
 }: UpdateDialogProps) {
+  const dialogRef = useRef<HTMLElement | null>(null)
   const release = state.release
-  if (!release) return null
   const installing = state.status === 'installing'
+  useEffect(() => {
+    dialogRef.current?.focus()
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !installing) onClose()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [installing, onClose])
+
+  if (!release) return null
   const downloading = state.status === 'downloading'
   const downloaded = state.status === 'downloaded'
   const percent = Math.round(Math.max(0, Math.min(1, state.progress)) * 100)
   const published = formatDate(release.publishedAt)
 
   return (
-    <div className="modal-backdrop">
+    <div className="modal-backdrop update-backdrop">
       <section
+        ref={dialogRef}
         className="update-dialog"
+        data-status={state.status}
         role="dialog"
         aria-modal="true"
-        aria-label={`发现新版本 v${release.version}`}
+        aria-labelledby="update-dialog-title"
+        tabIndex={-1}
       >
-        <header className="modal-header">
-          <div>
-            <span className="panel-kicker">SOFTWARE UPDATE</span>
-            <h2>发现新版本 v{release.version}</h2>
+        <header className="modal-header update-header">
+          <div className="update-heading">
+            <span className="update-brand-mark" aria-hidden="true">C</span>
+            <div>
+              <span className="panel-kicker">SOFTWARE UPDATE</span>
+              <h2 id="update-dialog-title">发现新版本 v{release.version}</h2>
+              <p className="update-subtitle">
+                当前版本 v{state.currentVersion} · 一键更新并自动重启
+              </p>
+            </div>
           </div>
           <button
-            className="icon-button"
+            className="icon-button update-close"
             onClick={onClose}
             disabled={installing}
             aria-label="关闭"
           >
-            ×
+            <Icon name="close" size={18} />
           </button>
         </header>
 
         <div className="update-body">
-          <div className="update-summary">
-            <span className="update-version-pill">
-              v{state.currentVersion} → v{release.version}
-            </span>
-            {published && <span>发布于 {published}</span>}
-            {release.installerSize > 0 && (
-              <span>安装包 {formatSize(release.installerSize)}</span>
-            )}
+          <div className="update-hero">
+            <div className="update-version-route">
+              <span className="update-version-old">v{state.currentVersion}</span>
+              <span className="update-version-arrow" aria-hidden="true">→</span>
+              <span className="update-version-pill">v{release.version}</span>
+            </div>
+            <div className="update-meta">
+              {published && (
+                <span className="update-meta-chip">发布于 {published}</span>
+              )}
+              {release.installerSize > 0 && (
+                <span className="update-meta-chip">
+                  安装包 {formatSize(release.installerSize)}
+                </span>
+              )}
+            </div>
             <button
               className="update-link-button"
               onClick={() => onOpenRelease(release.htmlUrl)}
               disabled={installing}
             >
-              查看 GitHub 发布页
+              查看 GitHub 发布页 ↗
             </button>
           </div>
 
@@ -99,7 +128,10 @@ export function UpdateDialog({
             </div>
           ) : (
             <section className="update-notes-section">
-              <h3>更新内容</h3>
+              <div className="update-section-heading">
+                <h3>更新内容</h3>
+                <span>WHAT&apos;S NEW</span>
+              </div>
               <div className="update-notes">
                 {release.notes.trim() ? (
                   <ReactMarkdown remarkPlugins={[remarkGfm]}>
@@ -113,32 +145,51 @@ export function UpdateDialog({
           )}
 
           {downloading && (
-            <div className="update-progress">
-              <div className="update-progress-track">
+            <div className="update-progress" role="status">
+              <div className="update-progress-head">
+                <span>正在下载更新包</span>
+                <strong>{percent}%</strong>
+              </div>
+              <div
+                className="update-progress-track"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={percent}
+              >
                 <div
                   className="update-progress-bar"
                   style={{ width: `${percent}%` }}
                 />
               </div>
               <div className="update-progress-meta">
-                <span>正在下载更新包 … {percent}%</span>
                 <span>
                   {formatSize(state.downloadedBytes)} /{' '}
                   {formatSize(state.totalBytes || release.installerSize)}
                 </span>
+                <span>完成后自动校验 SHA-256</span>
               </div>
             </div>
           )}
 
           {downloaded && (
             <div className="update-ready">
-              更新包已下载并通过 SHA-256 校验。点击“立即安装并重启”，应用会自动关闭、静默安装新版本并重新打开。
+              <span className="update-ready-icon" aria-hidden="true">
+                <Icon name="check" size={15} />
+              </span>
+              <div>
+                <strong>更新包已就绪</strong>
+                <span>
+                  已通过 SHA-256 校验。安装前会自动保存未保存的文件，随后应用将关闭并重新启动。
+                </span>
+              </div>
             </div>
           )}
 
           {state.status === 'error' && (
-            <div className="update-error">
-              {state.error || '更新失败，请稍后重试。'}
+            <div className="update-error" role="alert">
+              <strong>更新未完成</strong>
+              <span>{state.error || '更新失败，请稍后重试。'}</span>
             </div>
           )}
         </div>
@@ -149,7 +200,7 @@ export function UpdateDialog({
           ) : downloading ? (
             <>
               <span className="update-footer-hint">
-                关闭窗口后会在后台继续下载。
+                关闭窗口后会在后台继续下载，完成后会提示你安装。
               </span>
               <div className="update-footer-actions">
                 <button className="secondary-button" onClick={onClose}>
@@ -162,12 +213,12 @@ export function UpdateDialog({
             </>
           ) : downloaded ? (
             <>
-              <span className="update-footer-hint" />
+              <span className="update-footer-hint">安装前会自动保存未保存的修改。</span>
               <div className="update-footer-actions">
-                <button className="secondary-button" onClick={onClose}>
+                <button className="secondary-button update-later-button" onClick={onClose}>
                   稍后安装
                 </button>
-                <button className="primary-button" onClick={onInstall}>
+                <button className="primary-button update-primary-button" onClick={onInstall}>
                   立即安装并重启
                 </button>
               </div>
@@ -181,7 +232,7 @@ export function UpdateDialog({
                 <button className="secondary-button" onClick={onClose}>
                   稍后提醒
                 </button>
-                <button className="primary-button" onClick={onDownload}>
+                <button className="primary-button update-primary-button" onClick={onDownload}>
                   重新下载
                 </button>
               </div>
@@ -195,7 +246,7 @@ export function UpdateDialog({
                 <button className="secondary-button" onClick={onClose}>
                   稍后提醒
                 </button>
-                <button className="primary-button" onClick={onDownload}>
+                <button className="primary-button update-primary-button" onClick={onDownload}>
                   立即更新
                 </button>
               </div>
