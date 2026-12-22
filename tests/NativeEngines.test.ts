@@ -1,4 +1,4 @@
-import { promises as fs } from 'node:fs'
+import { existsSync, promises as fs } from 'node:fs'
 import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { NativeCEngine } from '../electron/core/engines/NativeCEngine'
@@ -8,6 +8,7 @@ const roots: string[] = []
 const mingwBin = path.resolve('runtime', 'mingw64', 'w64devkit', 'bin')
 const gcc = process.env.CRAFTC_TEST_GCC ?? path.join(mingwBin, 'gcc.exe')
 const gpp = process.env.CRAFTC_TEST_GPP ?? path.join(mingwBin, 'g++.exe')
+const runtimeReady = existsSync(gcc) && existsSync(gpp)
 
 afterEach(async () => {
   await Promise.all(
@@ -71,7 +72,7 @@ async function compileAndRun(
   return stripTerminalControl(logs.join(''))
 }
 
-describe('Native C/C++ engines', () => {
+describe.skipIf(!runtimeReady)('Native C/C++ engines', () => {
   it('编译运行中文 C 程序', async () => {
     const output = await compileAndRun(
       'c',

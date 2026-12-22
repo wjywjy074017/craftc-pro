@@ -127,6 +127,8 @@ pnpm test
 pnpm build
 ```
 
+`pnpm test` 在缺少 `runtime/` 时会自动跳过依赖内置工具链的集成测试；完整运行需要先按上文准备运行时。
+
 端到端验收步骤见 [`docs/ACCEPTANCE.md`](docs/ACCEPTANCE.md)，版本变更记录见 [`CHANGELOG.md`](CHANGELOG.md)。
 
 ## 第三方组件

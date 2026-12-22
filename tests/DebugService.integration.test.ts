@@ -1,6 +1,6 @@
 // 无 GUI 集成测试：直接驱动 DebugService 对接真实 gdb，
 // 覆盖 编译->装载->设断点->运行->命中->变量/栈->单步->退出 全链路。
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -11,6 +11,9 @@ import type { DebugEvent } from '../shared/debug-types'
 // vitest 的工作目录为仓库根；runtime 通过 <root>/runtime/... 解析。
 const appDir = process.cwd()
 const resources = process.cwd()
+const runtimeReady =
+  existsSync(path.resolve('runtime', 'mingw64', 'w64devkit', 'bin', 'gcc.exe')) &&
+  existsSync(path.resolve('runtime', 'mingw64', 'w64devkit', 'bin', 'gdb.exe'))
 
 const SAMPLE_C = `#include <stdio.h>
 int main(void){
@@ -66,7 +69,7 @@ afterAll(async () => {
   }
 })
 
-describe('DebugService 端到端（真实 gdb）', () => {
+describe.skipIf(!runtimeReady)('DebugService 端到端（真实 gdb）', () => {
   it('启动调试、命中断点、读取变量与栈、单步、退出', async () => {
     const svc = service!
     // 断点设在第 5 行 (int s=a+b;)

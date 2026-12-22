@@ -1,4 +1,4 @@
-import { promises as fs } from 'node:fs'
+import { existsSync, promises as fs } from 'node:fs'
 import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { PythonEngine } from '../electron/core/engines/PythonEngine'
@@ -8,6 +8,7 @@ const roots: string[] = []
 const pythonCommand =
   process.env.CRAFTC_TEST_PYTHON ??
   path.resolve('runtime', 'python', 'python.exe')
+const runtimeReady = existsSync(pythonCommand)
 
 afterEach(async () => {
   await Promise.all(
@@ -22,7 +23,7 @@ afterEach(async () => {
   )
 })
 
-describe.skipIf(!pythonCommand)('PythonEngine', () => {
+describe.skipIf(!runtimeReady)('PythonEngine', () => {
   it('使用内置 CPython 运行 UTF-8 脚本', async () => {
     const testRoot = path.resolve('.tmp')
     await fs.mkdir(testRoot, { recursive: true })

@@ -1,4 +1,4 @@
-import { promises as fs } from 'node:fs'
+import { existsSync, promises as fs } from 'node:fs'
 import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { NativeCEngine } from '../electron/core/engines/NativeCEngine'
@@ -6,6 +6,7 @@ import { resetBuildDirectory } from '../electron/core/BuildDirectory'
 
 const roots: string[] = []
 const gcc = path.resolve('runtime', 'mingw64', 'w64devkit', 'bin', 'gcc.exe')
+const runtimeReady = existsSync(gcc)
 
 afterEach(async () => {
   await Promise.all(
@@ -15,7 +16,7 @@ afterEach(async () => {
   )
 })
 
-describe('构建产物新鲜度', () => {
+describe.skipIf(!runtimeReady)('构建产物新鲜度', () => {
   it('编译失败时不会保留或返回旧的可执行文件', async () => {
     const base = path.resolve('.tmp')
     await fs.mkdir(base, { recursive: true })
