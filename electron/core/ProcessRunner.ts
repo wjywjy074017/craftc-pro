@@ -161,8 +161,9 @@ function spawnForPlatform(
   args: readonly string[],
   cwd: string,
   env: NodeJS.ProcessEnv,
+  direct = false,
 ): ChildProcessWithoutNullStreams {
-  if (process.platform === 'win32') {
+  if (process.platform === 'win32' && !direct) {
     return spawn(
       'cmd.exe',
       ['/d', '/s', '/v:off', '/c', buildWindowsCommandLine(command, args)],
@@ -180,6 +181,7 @@ function spawnForPlatform(
   return spawn(command, args, {
     cwd,
     env,
+    windowsHide: true,
     stdio: 'pipe',
   })
 }
@@ -223,6 +225,7 @@ export async function runCommand(
     cwd: string
     env?: NodeJS.ProcessEnv
     timeoutMs?: number
+    direct?: boolean
     onOutput?: (stream: 'stdout' | 'stderr', text: string) => void
     signal?: AbortSignal
     onSpawn?: (child: ChildProcessWithoutNullStreams) => void
@@ -245,6 +248,7 @@ export async function runCommand(
       PYTHONIOENCODING: 'utf-8',
       PYTHONUTF8: '1',
     },
+    options.direct === true,
   )
   options.onSpawn?.(child)
   if (options.signal?.aborted) {
@@ -459,17 +463,22 @@ export async function commandVersion(
   args: readonly string[],
   cwd: string,
 ): Promise<string | null> {
-  try {
-    const result = await runCommand(command, args, {
-      cwd,
-      timeoutMs: 8_000,
-    })
-    if (result.exitCode !== 0) return null
-    const text = `${result.stdout}\n${result.stderr}`.trim()
-    return text.split(/\r?\n/).find((line) => line.trim())?.trim() ?? null
-  } catch {
-    return null
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const result = await runCommand(command, args, {
+        cwd,
+        timeoutMs: 12_000,
+        direct: true,
+      })
+      if (result.exitCode === 124) continue
+      if (result.exitCode !== 0) return null
+      const text = `${result.stdout}\n${result.stderr}`.trim()
+      return text.split(/\r?\n/).find((line) => line.trim())?.trim() ?? null
+    } catch {
+      if (attempt === 0) continue
+    }
   }
+  return null
 }
 
 export async function resolveOnPath(
@@ -478,7 +487,8 @@ export async function resolveOnPath(
 ): Promise<string | null> {
   const result = await runCommand('where.exe', [name], {
     cwd,
-    timeoutMs: 5_000,
+    timeoutMs: 8_000,
+    direct: true,
   }).catch(() => null)
   if (!result || result.exitCode !== 0) return null
   return result.stdout

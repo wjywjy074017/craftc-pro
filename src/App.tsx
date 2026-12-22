@@ -423,6 +423,17 @@ export default function App() {
   }, [acceptProjectState, showToast])
 
   useEffect(() => {
+    const refreshRuntimes = () => {
+      void window.craftc.runtime
+        .list()
+        .then(setRuntimes)
+        .catch(() => undefined)
+    }
+    window.addEventListener('focus', refreshRuntimes)
+    return () => window.removeEventListener('focus', refreshRuntimes)
+  }, [])
+
+  useEffect(() => {
     const updateStatus = (nextStatus: LspServerStatus) => {
       setLspStatuses((current) => {
         const existing = current.findIndex(
@@ -570,8 +581,16 @@ export default function App() {
       setStatusMessage(
         `${languageLabel(started.language)} ${mode === 'repl' ? 'REPL' : '运行'}会话已启动${started.terminalMode === 'pty' ? ' · PTY' : ''}`,
       )
+      void window.craftc.runtime
+        .list()
+        .then(setRuntimes)
+        .catch(() => undefined)
     } catch (error) {
       showToast(`无法运行：${errorMessage(error)}`)
+      void window.craftc.runtime
+        .list()
+        .then(setRuntimes)
+        .catch(() => undefined)
     }
   }, [clearDiagnostics, project?.root, running, saveAll, showToast])
 

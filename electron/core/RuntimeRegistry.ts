@@ -64,7 +64,19 @@ export class RuntimeRegistry {
   }
 
   async list(force = false): Promise<RuntimeInfo[]> {
-    if (!force && this.cache) return this.cache
+    if (!force && this.cache) {
+      const missing = this.cache.filter((runtime) => !runtime.available)
+      if (missing.length === 0) return this.cache
+      const refreshed = await Promise.all(
+        missing.map((runtime) => this.detect(runtime.language)),
+      )
+      this.cache = this.cache.map(
+        (runtime) =>
+          refreshed.find((item) => item.language === runtime.language) ??
+          runtime,
+      )
+      return this.cache
+    }
     this.cache = await Promise.all([
       this.detectC(),
       this.detectCpp(),
@@ -72,6 +84,19 @@ export class RuntimeRegistry {
       this.detectPython(),
     ])
     return this.cache
+  }
+
+  private detect(language: LanguageId): Promise<RuntimeInfo> {
+    switch (language) {
+      case 'c':
+        return this.detectC()
+      case 'cpp':
+        return this.detectCpp()
+      case 'java':
+        return this.detectJava()
+      case 'python':
+        return this.detectPython()
+    }
   }
 
   async get(language: LanguageId): Promise<RuntimeInfo> {
@@ -232,7 +257,8 @@ export class RuntimeRegistry {
       if (launcher) {
         const result = await runCommand(launcher, ['-3', '-c', 'import sys; print(sys.version)'], {
           cwd: this.commandCwd,
-          timeoutMs: 8_000,
+          timeoutMs: 12_000,
+          direct: true,
         }).catch(() => null)
         if (result?.exitCode === 0) {
           return {
