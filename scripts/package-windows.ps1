@@ -16,8 +16,15 @@ $env:ELECTRON_BUILDER_BINARIES_MIRROR = 'https://npmmirror.com/mirrors/electron-
 $env:CSC_IDENTITY_AUTO_DISCOVERY = 'false'
 # 7za 默认 -mx=9 对 1.1GB 运行时单线程压缩非常慢；默认 3（速度约为 9 的 3 倍，体积约 +8%）。
 # 需要最小发布包时传 -CompressionLevel 9；只重新打包、不改代码时可加 -SkipBuild。
-$env:ELECTRON_BUILDER_COMPRESSION_LEVEL = "$CompressionLevel"
-Write-Host "Compression level: $CompressionLevel (0 fastest - 9 smallest)"
+$useStore = $CompressionLevel -eq 0
+if ($useStore) {
+    Remove-Item Env:ELECTRON_BUILDER_COMPRESSION_LEVEL -ErrorAction SilentlyContinue
+    Write-Host 'Compression: store (fastest build, installer about the same size as win-unpacked)'
+}
+else {
+    $env:ELECTRON_BUILDER_COMPRESSION_LEVEL = "$CompressionLevel"
+    Write-Host "Compression level: $CompressionLevel (3 = default balance, 9 = smallest)"
+}
 
 $buildTools = Join-Path $projectRoot '.tmp\build-tools'
 $pnpmExe = Join-Path $buildTools 'pnpm.exe'
@@ -73,6 +80,9 @@ foreach ($arch in $architectures) {
         '--win',
         "--$arch"
     )
+    if ($useStore) {
+        $arguments += '--config.compression=store'
+    }
     $electronDist = Join-Path $projectRoot 'node_modules\electron\dist'
     if ($arch -eq 'x64' -and (Test-Path -LiteralPath (Join-Path $electronDist 'electron.exe'))) {
         $arguments += "--config.electronDist=$electronDist"
