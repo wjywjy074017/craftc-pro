@@ -4,7 +4,7 @@
   "tagName": "v0.5.7",
   "name": "CraftC Pro 0.5.7",
   "notes": "- 更新检查优先读取 GitHub Pages 静态清单，GitHub API 作为兜底；国内网络无需代理即可检查更新。\n- 下载自动使用国内镜像线路（`gh-proxy.com`、`gh-proxy.org`、`ghfile.geekertao.top`），某条线路失败或校验不通过会自动切换下一条。\n- 新增 GitHub Pages 下载页，展示最新版本、更新内容、安装包大小、SHA-256 校验值和多条镜像下载入口。\n- 更新清单集中下发更新内容、安装包信息、校验值与线路列表，后续更换镜像无需重新发布客户端。\n- 安装包下载流程支持取消、超时、断流清理；下载完成后校验 SHA-256，安装前再次校验并自动保存未保存文件。\n- 设置与更新弹窗文案同步说明镜像加速与自动校验；发布页按钮改为打开无需代理的说明页。\n- 修复静默安装参数 `/D=` 在路径包含空格时被 PowerShell 重新拆分、导致更新安装后仍停留在旧版本的问题。",
-  "publishedAt": "2026-12-23T08:14:25.275Z",
+  "publishedAt": "2026-12-23T08:19:25.600Z",
   "htmlUrl": "https://wjywjy074017.github.io/craftc-pro/",
   "githubUrl": "https://github.com/wjywjy074017/craftc-pro/releases/tag/v0.5.7",
   "installer": {
@@ -12,17 +12,17 @@
     "size": 352315648,
     "sha256": "c56e9473e7243bf8e7c7cb65efc5a527af41b9f7685dfd30c64e4f9a70387b29",
     "urls": [
-      "https://gh-proxy.com/https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.7/CraftC-Pro-0.5.7-Setup-x64.exe",
       "https://gh-proxy.org/https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.7/CraftC-Pro-0.5.7-Setup-x64.exe",
       "https://ghfile.geekertao.top/https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.7/CraftC-Pro-0.5.7-Setup-x64.exe",
+      "https://gh-proxy.com/https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.7/CraftC-Pro-0.5.7-Setup-x64.exe",
       "https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.7/CraftC-Pro-0.5.7-Setup-x64.exe"
     ]
   },
   "checksums": {
     "urls": [
-      "https://gh-proxy.com/https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.7/SHA256SUMS.txt",
       "https://gh-proxy.org/https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.7/SHA256SUMS.txt",
       "https://ghfile.geekertao.top/https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.7/SHA256SUMS.txt",
+      "https://gh-proxy.com/https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.7/SHA256SUMS.txt",
       "https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.7/SHA256SUMS.txt"
     ]
   }

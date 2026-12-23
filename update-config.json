@@ -6,8 +6,8 @@
   "assetNamePattern": "CraftC-Pro-{version}-Setup-x64.exe",
   "pagesBase": "https://wjywjy074017.github.io/craftc-pro",
   "mirrorPrefixes": [
-    "https://gh-proxy.com/",
     "https://gh-proxy.org/",
-    "https://ghfile.geekertao.top/"
+    "https://ghfile.geekertao.top/",
+    "https://gh-proxy.com/"
   ]
 }
