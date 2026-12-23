@@ -18,6 +18,7 @@ import {
   parseManifestPayload,
   parseReleasePayload,
   type GitHubReleasePayload,
+  UPDATE_MIRROR_PREFIXES,
 } from '../electron/core/updater'
 
 const tempDirs: string[] = []
@@ -37,10 +38,13 @@ afterEach(() => {
 
 const installerBytes = new TextEncoder().encode('fake-installer')
 const installerSha = createHash('sha256').update(installerBytes).digest('hex')
-const mirrorInstallerUrl =
-  'https://gh-proxy.com/https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.5/CraftC-Pro-0.5.5-Setup-x64.exe'
+const firstMirrorPrefix = UPDATE_MIRROR_PREFIXES[0]!.endsWith('/')
+  ? UPDATE_MIRROR_PREFIXES[0]!
+  : `${UPDATE_MIRROR_PREFIXES[0]}/`
+const firstMirrorHost = new URL(firstMirrorPrefix).hostname
 const directInstallerUrl =
   'https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.5/CraftC-Pro-0.5.5-Setup-x64.exe'
+const mirrorInstallerUrl = `${firstMirrorPrefix}${directInstallerUrl}`
 
 function releasePayload(): GitHubReleasePayload {
   return {
@@ -120,7 +124,7 @@ describe('updater version helpers', () => {
       downloadUrl: directInstallerUrl,
     })
     expect(release?.downloadUrls[0]).toBe(mirrorInstallerUrl)
-    expect(release?.checksumUrls[0]).toContain('gh-proxy.com')
+    expect(release?.checksumUrls[0]).toContain(firstMirrorHost)
     expect(release?.notes).toContain('检查更新弹窗')
     expect(
       parseChecksum(
@@ -280,7 +284,7 @@ describe('UpdateClient', () => {
     expect(apiCalls).toBe(1)
     expect(result.status).toBe('available')
     expect(result.release?.downloadUrls[0]).toBe(mirrorInstallerUrl)
-    expect(result.release?.checksumUrls[0]).toContain('gh-proxy.com')
+    expect(result.release?.checksumUrls[0]).toContain(firstMirrorHost)
   })
   it('国内镜像失败时自动切换下一条线路', async () => {
     const dir = makeTempDir()
