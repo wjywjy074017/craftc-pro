@@ -82,6 +82,7 @@ foreach ($arch in $architectures) {
     )
     if ($useStore) {
         $arguments += '--config.compression=store'
+        $arguments += '--config.nsis.differentialPackage=false'
     }
     $electronDist = Join-Path $projectRoot 'node_modules\electron\dist'
     if ($arch -eq 'x64' -and (Test-Path -LiteralPath (Join-Path $electronDist 'electron.exe'))) {
