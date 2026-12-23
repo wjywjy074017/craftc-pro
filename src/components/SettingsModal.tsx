@@ -5,6 +5,7 @@ import type {
   ApiKeyState,
   RuntimeInfo,
   RuntimeOverrides,
+  UpdateState,
 } from '../../shared/types'
 import type { ResolvedTheme, ThemeMode } from '../theme'
 
@@ -13,10 +14,37 @@ interface SettingsModalProps {
   runtimes: RuntimeInfo[]
   themeMode: ThemeMode
   resolvedTheme: ResolvedTheme
+  updateState: UpdateState | null
   onClose: () => void
   onThemeModeChange: (mode: ThemeMode) => void
   onApiKeySaved: (state: ApiKeyState) => void
   onRuntimesSaved: (runtimes: RuntimeInfo[]) => void
+  onCheckUpdate: () => void
+  onShowUpdate: () => void
+}
+
+function describeUpdate(state: UpdateState | null): string {
+  if (!state) return '正在读取版本信息…'
+  switch (state.status) {
+    case 'idle':
+      return '点击“检查更新”从 GitHub 获取最新正式版本。'
+    case 'checking':
+      return '正在连接 GitHub 检查最新版本…'
+    case 'up-to-date':
+      return `当前已是最新版本 v${state.currentVersion}。`
+    case 'available':
+      return `发现新版本 v${state.release?.version ?? ''}，可查看更新内容并一键更新。`
+    case 'downloading':
+      return `正在下载 v${state.release?.version ?? ''}（${Math.round(state.progress * 100)}%）…`
+    case 'downloaded':
+      return `v${state.release?.version ?? ''} 更新包已下载并通过校验，可立即安装。`
+    case 'installing':
+      return '正在安装更新，应用即将自动重启。'
+    case 'error':
+      return state.error || '检查更新失败，请稍后重试。'
+    default:
+      return ''
+  }
 }
 
 export function SettingsModal({
@@ -24,10 +52,13 @@ export function SettingsModal({
   runtimes,
   themeMode,
   resolvedTheme,
+  updateState,
   onClose,
   onThemeModeChange,
   onApiKeySaved,
   onRuntimesSaved,
+  onCheckUpdate,
+  onShowUpdate,
 }: SettingsModalProps) {
   const [apiKey, setApiKey] = useState('')
   const [provider, setProvider] = useState<AiProviderConfig>({
@@ -321,6 +352,33 @@ export function SettingsModal({
             >
               保存并重新检测
             </button>
+          </section>
+
+          <section className="settings-section">
+            <h3>软件更新</h3>
+            <p>
+              当前版本：<strong>v{updateState?.currentVersion ?? '—'}</strong>。
+              {describeUpdate(updateState)}
+            </p>
+            <div className="settings-actions">
+              <button
+                className="primary-button"
+                onClick={onCheckUpdate}
+                disabled={
+                  updateState?.status === 'checking' ||
+                  updateState?.status === 'downloading' ||
+                  updateState?.status === 'installing'
+                }
+              >
+                {updateState?.status === 'checking' ? '正在检查…' : '检查更新'}
+              </button>
+              {updateState?.release &&
+              updateState.status !== 'up-to-date' ? (
+                <button className="secondary-button" onClick={onShowUpdate}>
+                  查看更新详情
+                </button>
+              ) : null}
+            </div>
           </section>
           {message && <div className="settings-message">{message}</div>}
         </div>

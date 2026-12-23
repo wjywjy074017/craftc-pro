@@ -20,6 +20,7 @@ import type {
   RunMode,
   RuntimeInfo,
   TerminalMode,
+  UpdateState,
 } from '../shared/types'
 import { AiPanel } from './components/AiPanel'
 import { ChatHistoryDialog } from './components/ChatHistoryDialog'
@@ -41,6 +42,7 @@ import { LanguageHome } from './components/LanguageHome'
 import { NameDialog } from './components/NameDialog'
 import { SettingsModal } from './components/SettingsModal'
 import { TerminalPane, type TerminalHandle } from './components/TerminalPane'
+import { UpdateDialog } from './components/UpdateDialog'
 import { applyLspDiagnostics } from './lsp'
 import { LANGUAGE_PROFILES } from './languageProfiles'
 import { monaco } from './monaco'
@@ -68,6 +70,32 @@ const ANSI = {
   red: '\x1b[38;5;203m',
   yellow: '\x1b[38;5;221m',
   cyan: '\x1b[38;5;81m',
+}
+
+const UPDATE_SKIP_STORAGE_KEY = 'craftc:update:skippedVersion'
+
+function readSkippedUpdateVersion(): string {
+  try {
+    return window.localStorage.getItem(UPDATE_SKIP_STORAGE_KEY) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+function writeSkippedUpdateVersion(version: string): void {
+  try {
+    window.localStorage.setItem(UPDATE_SKIP_STORAGE_KEY, version)
+  } catch {
+    // 本地存储不可用时不影响手动检查更新。
+  }
+}
+
+function clearSkippedUpdateVersion(): void {
+  try {
+    window.localStorage.removeItem(UPDATE_SKIP_STORAGE_KEY)
+  } catch {
+    // 本地存储不可用时不影响更新流程。
+  }
 }
 
 type NameDialogState =
@@ -122,6 +150,9 @@ export default function App() {
   const [showDiff, setShowDiff] = useState(false)
   const [applyingPatch, setApplyingPatch] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [updateState, setUpdateState] = useState<UpdateState | null>(null)
+  const [updateDialogOpen, setUpdateDialogOpen] = useState(false)
+  const updateInstallIntentRef = useRef(false)
   const [apiKeyState, setApiKeyState] = useState<ApiKeyState | null>(null)
   const [lspStatuses, setLspStatuses] = useState<LspServerStatus[]>([])
   const [terminalVisible, setTerminalVisible] = useState(true)
@@ -434,6 +465,39 @@ export default function App() {
   }, [])
 
   useEffect(() => {
+    let cancelled = false
+    const unsubscribe = window.craftc.update.onState((next) => {
+      if (cancelled) return
+      setUpdateState(next)
+      if (
+        next.status === 'available' &&
+        next.release &&
+        readSkippedUpdateVersion() !== next.release.version
+      ) {
+        setUpdateDialogOpen(true)
+      }
+    })
+    void window.craftc.update
+      .getState()
+      .then((initial) => {
+        if (cancelled) return
+        setUpdateState(initial)
+        if (
+          initial.status === 'available' &&
+          initial.release &&
+          readSkippedUpdateVersion() !== initial.release.version
+        ) {
+          setUpdateDialogOpen(true)
+        }
+      })
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+      unsubscribe()
+    }
+  }, [])
+
+  useEffect(() => {
     const updateStatus = (nextStatus: LspServerStatus) => {
       setLspStatuses((current) => {
         const existing = current.findIndex(
@@ -599,6 +663,68 @@ export default function App() {
     await window.craftc.run.stop(sessionId)
     setStatusMessage('已请求停止进程树')
   }, [sessionId])
+
+  const checkForUpdates = useCallback(async () => {
+    try {
+      setStatusMessage('正在检查更新…')
+      const result = await window.craftc.update.check(true)
+      setUpdateState(result)
+      if (result.status === 'available' || result.status === 'downloaded') {
+        setUpdateDialogOpen(true)
+      } else if (result.status === 'up-to-date') {
+        showToast(`当前已是最新版本 v${result.currentVersion}`)
+      } else if (result.status === 'error') {
+        showToast(result.error || '检查更新失败')
+      }
+    } catch (error) {
+      showToast(`检查更新失败：${errorMessage(error)}`)
+    }
+  }, [showToast])
+
+  const startUpdateDownload = useCallback(async () => {
+    updateInstallIntentRef.current = true
+    clearSkippedUpdateVersion()
+    try {
+      const result = await window.craftc.update.download()
+      if (result.status === 'downloaded' && updateInstallIntentRef.current) {
+        await window.craftc.update.install()
+      }
+    } catch (error) {
+      showToast(`更新失败：${errorMessage(error)}`)
+    }
+  }, [showToast])
+
+  const installDownloadedUpdate = useCallback(async () => {
+    updateInstallIntentRef.current = true
+    try {
+      await window.craftc.update.install()
+    } catch (error) {
+      showToast(`安装更新失败：${errorMessage(error)}`)
+    }
+  }, [showToast])
+
+  const closeUpdateDialog = useCallback(() => {
+    updateInstallIntentRef.current = false
+    setUpdateDialogOpen(false)
+  }, [])
+
+  const skipUpdateVersion = useCallback(() => {
+    const version = updateState?.release?.version
+    if (version) writeSkippedUpdateVersion(version)
+    updateInstallIntentRef.current = false
+    setUpdateDialogOpen(false)
+  }, [updateState])
+
+  const openUpdateReleasePage = useCallback(
+    async (url: string) => {
+      try {
+        await window.craftc.update.openReleasePage(url)
+      } catch (error) {
+        showToast(errorMessage(error))
+      }
+    },
+    [showToast],
+  )
 
   const chooseWorkspace = async (): Promise<ProjectState | null> => {
     try {
@@ -1561,10 +1687,27 @@ export default function App() {
           runtimes={runtimes}
           themeMode={themeMode}
           resolvedTheme={resolvedTheme}
+          updateState={updateState}
           onClose={() => setSettingsOpen(false)}
           onThemeModeChange={setThemeMode}
           onApiKeySaved={setApiKeyState}
           onRuntimesSaved={setRuntimes}
+          onCheckUpdate={() => void checkForUpdates()}
+          onShowUpdate={() => setUpdateDialogOpen(true)}
+        />
+      )}
+
+      {updateDialogOpen && updateState?.release && (
+        <UpdateDialog
+          state={updateState}
+          onClose={closeUpdateDialog}
+          onSkip={skipUpdateVersion}
+          onDownload={() => void startUpdateDownload()}
+          onInstall={() => void installDownloadedUpdate()}
+          onCancelDownload={() => {
+            void window.craftc.update.cancelDownload().catch(() => undefined)
+          }}
+          onOpenRelease={(url) => void openUpdateReleasePage(url)}
         />
       )}
 

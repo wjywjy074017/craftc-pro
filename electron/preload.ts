@@ -21,6 +21,7 @@ import type {
   SaveFileInput,
   SaveChatHistoryRequest,
   ThemeMode,
+  UpdateState,
 } from '../shared/types'
 
 const api: CraftcApi = {
@@ -46,6 +47,24 @@ const api: CraftcApi = {
     getOverrides: () => ipcRenderer.invoke('runtime:getOverrides'),
     saveOverrides: (overrides: RuntimeOverrides) =>
       ipcRenderer.invoke('runtime:saveOverrides', overrides),
+  },
+  update: {
+    getState: () => ipcRenderer.invoke('update:getState'),
+    check: (manual?: boolean) =>
+      ipcRenderer.invoke('update:check', manual === true),
+    download: () => ipcRenderer.invoke('update:download'),
+    cancelDownload: () => ipcRenderer.invoke('update:cancelDownload'),
+    install: () => ipcRenderer.invoke('update:install'),
+    openReleasePage: (url: string) =>
+      ipcRenderer.invoke('update:openReleasePage', url),
+    onState: (listener: (state: UpdateState) => void) => {
+      const wrapped = (
+        _event: Electron.IpcRendererEvent,
+        state: UpdateState,
+      ) => listener(state)
+      ipcRenderer.on('update:state', wrapped)
+      return () => ipcRenderer.removeListener('update:state', wrapped)
+    },
   },
   run: {
     start: (request: RunRequest) => ipcRenderer.invoke('run:start', request),

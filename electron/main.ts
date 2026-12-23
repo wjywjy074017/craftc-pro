@@ -43,12 +43,14 @@ import { ProjectService } from './core/ProjectService'
 import { RunCoordinator } from './core/RunCoordinator'
 import { RuntimeRegistry } from './core/RuntimeRegistry'
 import { DebugService } from './core/DebugService'
+import { UpdateService } from './core/UpdateService'
 
 let mainWindow: BrowserWindow | null = null
 let projectRoot = ''
 let runCoordinator: RunCoordinator | null = null
 let lspManager: LspManager | null = null
 let debugService: DebugService | null = null
+let updateService: UpdateService | null = null
 
 if (process.env.CRAFTC_USER_DATA_DIR) {
   app.setPath('userData', path.resolve(process.env.CRAFTC_USER_DATA_DIR))
@@ -244,6 +246,14 @@ async function registerIpcHandlers(): Promise<void> {
     settings,
     path.join(app.getPath('userData'), 'ai-cache'),
   )
+  updateService = new UpdateService(app.getVersion(), {
+    emit: (state) => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('update:state', state)
+      }
+    },
+    onQuit: () => app.quit(),
+  })
   runCoordinator = new RunCoordinator(runtimes, emitRunEvent)
   debugService = new DebugService(
     runtimes,
@@ -321,6 +331,20 @@ async function registerIpcHandlers(): Promise<void> {
     runtimes.setOverrides(saved)
     return runtimes.list(true)
   })
+
+  ipcMain.handle('update:getState', async () => updateService!.getState())
+  ipcMain.handle('update:check', async (_event, manual?: boolean) =>
+    updateService!.check(manual === true),
+  )
+  ipcMain.handle('update:download', async () => updateService!.download())
+  ipcMain.handle('update:cancelDownload', async () =>
+    updateService!.cancelDownload(),
+  )
+  ipcMain.handle('update:install', async () => updateService!.install())
+  ipcMain.handle(
+    'update:openReleasePage',
+    async (_event, url: string) => updateService!.openReleasePage(url),
+  )
 
   ipcMain.handle('run:start', async (_event, request: RunRequest) => {
     return runCoordinator!.start({
@@ -516,6 +540,18 @@ app.whenReady().then(async () => {
   projectRoot = await ensureStarterWorkspace()
   await registerIpcHandlers()
   createWindow()
+  if (
+    app.isPackaged &&
+    process.env.CRAFTC_DISABLE_UPDATE_CHECK !== '1' &&
+    mainWindow
+  ) {
+    const delay = Number(process.env.CRAFTC_UPDATE_CHECK_DELAY_MS ?? 3500)
+    mainWindow.webContents.once('did-finish-load', () => {
+      setTimeout(() => {
+        void updateService?.check(false)
+      }, Number.isFinite(delay) ? delay : 3500)
+    })
+  }
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })
@@ -524,6 +560,7 @@ app.whenReady().then(async () => {
 app.on('before-quit', () => {
   runCoordinator?.stopAll()
   debugService?.stopAll()
+  updateService?.dispose()
   void lspManager?.stopAll()
 })
 

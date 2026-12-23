@@ -73,6 +73,40 @@ export interface RuntimeOverrides {
   python?: string
 }
 
+export interface UpdateReleaseInfo {
+  version: string
+  tagName: string
+  name: string
+  notes: string
+  publishedAt: string
+  htmlUrl: string
+  installerName: string
+  installerSize: number
+  downloadUrl: string
+  checksumsUrl: string
+}
+
+export type UpdateStatus =
+  | 'idle'
+  | 'checking'
+  | 'up-to-date'
+  | 'available'
+  | 'downloading'
+  | 'downloaded'
+  | 'installing'
+  | 'error'
+
+export interface UpdateState {
+  status: UpdateStatus
+  currentVersion: string
+  release: UpdateReleaseInfo | null
+  progress: number
+  downloadedBytes: number
+  totalBytes: number
+  error: string
+  checkedAt: string
+}
+
 export interface RunRequest {
   root: string
   relativePath: string
@@ -350,6 +384,15 @@ export interface CraftcApi {
     refresh(): Promise<RuntimeInfo[]>
     getOverrides(): Promise<RuntimeOverrides>
     saveOverrides(overrides: RuntimeOverrides): Promise<RuntimeInfo[]>
+  }
+  update: {
+    getState(): Promise<UpdateState>
+    check(manual?: boolean): Promise<UpdateState>
+    download(): Promise<UpdateState>
+    cancelDownload(): Promise<UpdateState>
+    install(): Promise<UpdateState>
+    openReleasePage(url: string): Promise<void>
+    onState(listener: (state: UpdateState) => void): () => void
   }
   run: {
     start(request: RunRequest): Promise<RunStarted>
