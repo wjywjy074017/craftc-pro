@@ -1,6 +1,9 @@
-param(
+﻿param(
     [ValidateSet('x64', 'arm64', 'all')]
     [string]$Architecture = 'x64',
+    [ValidateRange(0, 9)]
+    [int]$CompressionLevel = 3,
+    [switch]$SkipBuild,
     [switch]$Sign
 )
 
@@ -11,6 +14,10 @@ Set-Location $projectRoot
 $env:ELECTRON_MIRROR = 'https://npmmirror.com/mirrors/electron/'
 $env:ELECTRON_BUILDER_BINARIES_MIRROR = 'https://npmmirror.com/mirrors/electron-builder-binaries/'
 $env:CSC_IDENTITY_AUTO_DISCOVERY = 'false'
+# 7za 默认 -mx=9 对 1.1GB 运行时单线程压缩非常慢；默认 3（速度约为 9 的 3 倍，体积约 +8%）。
+# 需要最小发布包时传 -CompressionLevel 9；只重新打包、不改代码时可加 -SkipBuild。
+$env:ELECTRON_BUILDER_COMPRESSION_LEVEL = "$CompressionLevel"
+Write-Host "Compression level: $CompressionLevel (0 fastest - 9 smallest)"
 
 $buildTools = Join-Path $projectRoot '.tmp\build-tools'
 $pnpmExe = Join-Path $buildTools 'pnpm.exe'
@@ -40,13 +47,18 @@ $node = if ($env:CODEX_MCP_NODE_PATH -and (Test-Path -LiteralPath $env:CODEX_MCP
     (Get-Command node -ErrorAction Stop).Source
 }
 
-& $node 'node_modules\typescript\bin\tsc' --noEmit
-if ($LASTEXITCODE -ne 0) {
-    throw 'TypeScript validation failed.'
+if (-not $SkipBuild) {
+    & $node 'node_modules\typescript\bin\tsc' --noEmit
+    if ($LASTEXITCODE -ne 0) {
+        throw 'TypeScript validation failed.'
+    }
+    & $node 'node_modules\vite\bin\vite.js' build
+    if ($LASTEXITCODE -ne 0) {
+        throw 'Application build failed.'
+    }
 }
-& $node 'node_modules\vite\bin\vite.js' build
-if ($LASTEXITCODE -ne 0) {
-    throw 'Application build failed.'
+else {
+    Write-Host 'Skipping tsc/vite build (-SkipBuild).'
 }
 
 $architectures = if ($Architecture -eq 'all') {

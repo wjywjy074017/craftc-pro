@@ -68,9 +68,13 @@ pnpm dev
 | `pnpm build` | 类型检查并构建渲染层与主进程产物 |
 | `pnpm package` | 构建 Windows x64 NSIS 安装包 |
 | `pnpm package:arm64` | 构建 Windows ARM64 NSIS 安装包 |
+| `pnpm package:max` | 以最高压缩级别（-mx=9）构建，体积最小但耗时最长 |
+| `pnpm package:quick` | 跳过 tsc/vite 构建，仅重新打包 |
 | `pnpm install:local` | 用最新安装包覆盖本机已安装版本 |
 
 `pnpm package` 默认使用国内 Electron 镜像，输出位于 `release/`，免安装目录位于 `release/win-unpacked/`。
+
+打包速度：内置运行时约 1.1GB，7za 默认 `-mx=9` 单线程压缩非常耗时。`package-windows.ps1` 新增 `-CompressionLevel` 参数（默认 `3`，速度约为 `9` 的 3 倍、体积约 +8%）；发布最小安装包时用 `-CompressionLevel 9`（即 `pnpm package:max`）。只重新打包不改代码时可加 `-SkipBuild`（即 `pnpm package:quick`）。
 
 ### 签名
 
