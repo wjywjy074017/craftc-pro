@@ -2,18 +2,36 @@ import { spawn } from 'node:child_process'
 import path from 'node:path'
 import { app, net, shell } from 'electron'
 import type { UpdateState } from '../../shared/types'
+import {
+  UPDATE_PAGES_BASE,
+  UPDATE_REPO,
+} from './updater'
 import { UpdateClient } from './UpdateClient'
 
-const RELEASE_PAGE_PREFIX = 'https://github.com/wjywjy074017/craftc-pro/'
+export interface UpdateServiceOptions {
+  emit: (state: UpdateState) => void
+  onQuit: () => void
+  manifestUrls?: string[]
+  apiUrl?: string
+  mirrorPrefixes?: string[]
+  releasePagePrefixes?: string[]
+  userAgentProduct?: string
+  defaultAppExeName?: string
+}
+
+const DEFAULT_RELEASE_PAGE_PREFIXES = [
+  `https://github.com/${UPDATE_REPO}/releases/`,
+  `${UPDATE_PAGES_BASE}/`,
+]
 
 export class UpdateService {
   private readonly client: UpdateClient
+  private readonly releasePagePrefixes: string[]
 
-  constructor(
-    currentVersion: string,
-    options: { emit: (state: UpdateState) => void; onQuit: () => void },
-  ) {
+  constructor(currentVersion: string, options: UpdateServiceOptions) {
     const appExe = app.getPath('exe')
+    this.releasePagePrefixes =
+      options.releasePagePrefixes ?? DEFAULT_RELEASE_PAGE_PREFIXES
     this.client = new UpdateClient({
       currentVersion,
       updatesDir: path.join(app.getPath('userData'), 'updates'),
@@ -26,6 +44,11 @@ export class UpdateService {
       ownerPid: process.pid,
       emit: options.emit,
       onQuit: options.onQuit,
+      manifestUrls: options.manifestUrls,
+      apiUrl: options.apiUrl,
+      mirrorPrefixes: options.mirrorPrefixes,
+      userAgentProduct: options.userAgentProduct,
+      defaultAppExeName: options.defaultAppExeName,
       launchScript: ({ scriptPath }) => {
         const helper = spawn(
           'powershell.exe',
@@ -76,19 +99,34 @@ export class UpdateService {
     this.client.dispose()
   }
 
-  async openReleasePage(url: string): Promise<void> {
-    let safe = false
+  private isAllowedReleaseUrl(url: string): boolean {
     try {
       const parsed = new URL(url)
-      const prefix = new URL(RELEASE_PAGE_PREFIX)
-      safe =
-        parsed.protocol === 'https:' &&
-        parsed.hostname === prefix.hostname &&
-        parsed.pathname.startsWith(prefix.pathname)
+      if (
+        parsed.protocol !== 'https:' ||
+        parsed.username ||
+        parsed.password
+      ) {
+        return false
+      }
+      return this.releasePagePrefixes.some((prefix) => {
+        const allowed = new URL(prefix)
+        if (parsed.origin !== allowed.origin) return false
+        const basePath = allowed.pathname.replace(/\/+$/u, '')
+        return (
+          parsed.pathname === basePath ||
+          parsed.pathname.startsWith(`${basePath}/`)
+        )
+      })
     } catch {
-      safe = false
+      return false
     }
-    if (!safe) throw new Error('仅支持打开 CraftC Pro 的 GitHub 发布页面。')
+  }
+
+  async openReleasePage(url: string): Promise<void> {
+    if (!this.isAllowedReleaseUrl(url)) {
+      throw new Error('仅支持打开官方发布页面。')
+    }
     await shell.openExternal(url)
   }
 }

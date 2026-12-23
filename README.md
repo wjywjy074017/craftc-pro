@@ -10,11 +10,13 @@ CraftC Pro 是一个面向 Windows 的本地多语言桌面 IDE，支持 C、C++
 
 ## 下载安装
 
+国内网络可直接访问 [CraftC Pro 下载页（GitHub Pages）](https://wjywjy074017.github.io/craftc-pro/)，无需代理即可查看更新内容并使用镜像下载。
+
 从 [GitHub Releases](https://github.com/wjywjy074017/craftc-pro/releases/latest) 下载最新 Windows x64 安装包：
 
-- [CraftC-Pro-0.5.6-Setup-x64.exe](https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.6/CraftC-Pro-0.5.6-Setup-x64.exe)
-- [SHA256SUMS.txt](https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.6/SHA256SUMS.txt)
-- [安装说明](https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.6/INSTALL-zh-CN.txt)
+- [CraftC-Pro-0.5.7-Setup-x64.exe](https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.7/CraftC-Pro-0.5.7-Setup-x64.exe)
+- [SHA256SUMS.txt](https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.7/SHA256SUMS.txt)
+- [安装说明](https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.7/INSTALL-zh-CN.txt)
 
 安装包已内置 GCC/G++、OpenJDK、CPython、clangd、Pyright 和 JDT LS，无需单独安装编译环境。安装包使用本地开发证书签名，首次运行可能出现 Windows SmartScreen 提示，请先核对 SHA-256。
 
@@ -32,6 +34,7 @@ CraftC Pro 是一个面向 Windows 的本地多语言桌面 IDE，支持 C、C++
 - **语言服务**：Monaco Editor 接入 clangd 23.1.0、Pyright 1.1.414 和 Eclipse JDT LS 1.64.0，提供语义诊断、补全、悬浮提示和定义跳转。
 - **C/C++ 调试**：基于内置 GDB 18.1 的 MI2 调试会话，支持图形化断点、启动/继续、单步跳过/进入/跳出、调用栈、局部变量、监视表达式和 MI 命令控制台。
 - **AI 助手**：兼容 OpenAI Chat Completions 接口，默认指向 DeepSeek；支持流式输出、取消请求、多轮上下文、跨语言多文件生成、Diff 预览、快照与原子应用、Token 用量和本地响应缓存。
+- **应用内更新**：启动后自动检查 GitHub Pages 更新清单，支持国内镜像下载、自动切换线路、SHA-256 校验、一键安装重启、后台下载与版本跳过。
 - **安全存储**：API Key 通过 Electron `safeStorage` 使用系统安全存储加密保存，仓库中不包含任何真实密钥；AI 请求只发送到你配置的服务地址。
 - **界面与主题**：跟随系统、白天、黑夜三档主题，覆盖编辑器、终端和 AI 面板；支持 360px 起的窄屏/触控响应式布局。
 

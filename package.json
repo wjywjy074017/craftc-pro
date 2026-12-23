@@ -1,6 +1,6 @@
 {
   "name": "craftc-pro",
-  "version": "0.5.6",
+  "version": "0.5.7",
   "description": "CraftC Pro - a local-first multi-language desktop IDE",
   "main": "dist-electron/main.js",
   "type": "module",
@@ -25,7 +25,8 @@
     "package": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-windows.ps1 -Architecture x64",
     "package:x64": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-windows.ps1 -Architecture x64",
     "package:arm64": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-windows.ps1 -Architecture arm64",
-    "package:all": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-windows.ps1 -Architecture all"
+    "package:all": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-windows.ps1 -Architecture all",
+    "release:manifest": "node scripts/update-release-manifest.mjs"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",

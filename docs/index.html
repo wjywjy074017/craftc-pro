@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CraftC Pro 0.5.7 · 下载</title>
+<style>
+:root { color-scheme: light; --bg:#f4f6fa; --surface:#ffffff; --surface-2:#f7f9fc; --border:#dbe3ee; --text:#172033; --muted:#5f6f86; --accent:#0f9f75; --accent-2:#0b7a5a; --shadow:0 24px 70px rgba(30,50,80,.14); }
+* { box-sizing: border-box; }
+body { margin:0; min-height:100vh; padding:32px 16px 48px; color:var(--text); background:radial-gradient(circle at 15% 0%, #dff7ee 0, transparent 36%), radial-gradient(circle at 90% 20%, #e3edff 0, transparent 32%), var(--bg); font-family: "Segoe UI Variable","Microsoft YaHei UI","Segoe UI",sans-serif; }
+main { width:min(860px,100%); margin:0 auto; }
+.hero { padding:28px 30px; border:1px solid var(--border); border-radius:22px; background:linear-gradient(160deg,#ffffff,#f8fbff); box-shadow:var(--shadow); }
+.brand { display:flex; align-items:center; gap:10px; color:var(--muted); font-size:12px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; }
+.brand-dot { width:10px; height:10px; border-radius:50%; background:var(--accent); box-shadow:0 0 0 5px rgba(15,159,117,.13); }
+h1 { margin:12px 0 8px; font-size:30px; letter-spacing:-.03em; }
+.lede { margin:0; color:var(--muted); font-size:14px; line-height:1.7; }
+.route { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:18px 0 6px; font-weight:700; }
+.route .old { padding:4px 10px; border-radius:999px; color:var(--muted); background:var(--surface-2); border:1px solid var(--border); }
+.route .arrow { color:var(--muted); }
+.route .new { padding:4px 12px; border-radius:999px; color:#fff; background:linear-gradient(180deg,#34c294,#0f9f75); }
+.meta { display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 22px; color:var(--muted); font-size:12px; }
+.meta span { padding:5px 10px; border:1px solid var(--border); border-radius:999px; background:var(--surface-2); }
+.actions { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:10px; }
+.button { display:flex; align-items:center; justify-content:center; min-height:44px; padding:0 16px; border-radius:12px; text-decoration:none; font-size:13px; font-weight:700; transition:transform .15s ease, box-shadow .15s ease, background .15s ease; }
+.button:hover { transform:translateY(-1px); }
+.button.primary { color:#fff; background:linear-gradient(180deg,#39c89b,#0f9f75); box-shadow:0 10px 24px rgba(15,159,117,.25); }
+.button.secondary { color:var(--text); border:1px solid var(--border); background:var(--surface); }
+.button.secondary:hover { border-color:#b9c8db; box-shadow:0 8px 20px rgba(30,50,80,.08); }
+.hash-box { display:flex; align-items:center; gap:10px; margin-top:16px; padding:12px 14px; border:1px solid var(--border); border-radius:12px; background:var(--surface-2); }
+.hash-box code { flex:1; min-width:0; overflow-wrap:anywhere; color:#334155; font-family: Consolas, "SFMono-Regular", monospace; font-size:11.5px; line-height:1.55; }
+.copy { flex:0 0 auto; padding:7px 10px; border:1px solid var(--border); border-radius:8px; color:var(--muted); background:#fff; cursor:pointer; font-size:12px; }
+.copy:hover { color:var(--text); border-color:#b9c8db; }
+.section { margin-top:18px; padding:24px 28px; border:1px solid var(--border); border-radius:20px; background:rgba(255,255,255,.92); box-shadow:0 14px 40px rgba(30,50,80,.07); }
+.section-head { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:14px; }
+.section-head h2 { margin:0; font-size:17px; }
+.section-head span { color:var(--muted); font-size:11px; letter-spacing:.12em; }
+.notes { color:#334155; font-size:13.5px; line-height:1.8; }
+.notes h2,.notes h3,.notes h4 { margin:16px 0 8px; color:var(--text); font-size:14.5px; }
+.notes ul { margin:8px 0; padding-left:20px; }
+.notes li { margin:6px 0; }
+.notes code { padding:2px 5px; border:1px solid var(--border); border-radius:5px; background:var(--surface-2); font-size:12px; }
+.footer { margin-top:18px; color:var(--muted); font-size:12px; line-height:1.7; text-align:center; }
+.footer a { color:var(--accent-2); }
+@media (max-width:600px) { body { padding:18px 12px 32px; } .hero,.section { padding:20px; border-radius:18px; } h1 { font-size:24px; } .hash-box { align-items:flex-start; flex-direction:column; } }
+</style>
+</head>
+<body>
+<main>
+  <section class="hero">
+    <div class="brand"><span class="brand-dot"></span>CraftC Pro · RELEASE</div>
+    <h1>CraftC Pro 0.5.7</h1>
+    <p class="lede">国内网络可直接通过镜像下载。更新程序会优先读取 GitHub Pages 更新清单，并在多条下载线路之间自动切换。</p>
+    <div class="route"><span class="old">v0.5.7</span><span class="arrow">→</span><span class="new">最新正式版</span></div>
+    <div class="meta">
+      <span>发布于 2026/12/23 16:14</span>
+      <span>安装包 336.0 MB</span>
+      <span>SHA-256 校验</span>
+    </div>
+    <div class="actions">
+<a class="button primary" href="https://gh-proxy.com/https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.7/CraftC-Pro-0.5.7-Setup-x64.exe" target="_blank" rel="noreferrer">推荐镜像下载 · gh-proxy.com</a>
+<a class="button secondary" href="https://gh-proxy.org/https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.7/CraftC-Pro-0.5.7-Setup-x64.exe" target="_blank" rel="noreferrer">备用镜像下载 · gh-proxy.org</a>
+<a class="button secondary" href="https://ghfile.geekertao.top/https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.7/CraftC-Pro-0.5.7-Setup-x64.exe" target="_blank" rel="noreferrer">备用镜像下载 · ghfile.geekertao.top</a>
+<a class="button secondary" href="https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.7/CraftC-Pro-0.5.7-Setup-x64.exe" target="_blank" rel="noreferrer">GitHub 原始下载（需代理）</a>
+    </div>
+    <div class="hash-box">
+      <code id="sha256">c56e9473e7243bf8e7c7cb65efc5a527af41b9f7685dfd30c64e4f9a70387b29  CraftC-Pro-0.5.7-Setup-x64.exe</code>
+      <button class="copy" id="copy-sha" type="button">复制校验值</button>
+    </div>
+  </section>
+  <section class="section">
+    <div class="section-head"><h2>更新内容</h2><span>WHAT&apos;S NEW</span></div>
+    <div class="notes"><ul><li>更新检查优先读取 GitHub Pages 静态清单，GitHub API 作为兜底；国内网络无需代理即可检查更新。</li><li>下载自动使用国内镜像线路（<code>gh-proxy.com</code>、<code>gh-proxy.org</code>、<code>ghfile.geekertao.top</code>），某条线路失败或校验不通过会自动切换下一条。</li><li>新增 GitHub Pages 下载页，展示最新版本、更新内容、安装包大小、SHA-256 校验值和多条镜像下载入口。</li><li>更新清单集中下发更新内容、安装包信息、校验值与线路列表，后续更换镜像无需重新发布客户端。</li><li>安装包下载流程支持取消、超时、断流清理；下载完成后校验 SHA-256，安装前再次校验并自动保存未保存文件。</li><li>设置与更新弹窗文案同步说明镜像加速与自动校验；发布页按钮改为打开无需代理的说明页。</li><li>修复静默安装参数 <code>/D=</code> 在路径包含空格时被 PowerShell 重新拆分、导致更新安装后仍停留在旧版本的问题。</li></ul></div>
+  </section>
+  <p class="footer">此页面由 GitHub Pages 托管，无需代理即可访问。<br>GitHub 发布页：<a href="https://github.com/wjywjy074017/craftc-pro/releases/tag/v0.5.7" target="_blank" rel="noreferrer">https://github.com/wjywjy074017/craftc-pro/releases/tag/v0.5.7</a></p>
+</main>
+<script>
+const button = document.getElementById('copy-sha')
+button?.addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText('c56e9473e7243bf8e7c7cb65efc5a527af41b9f7685dfd30c64e4f9a70387b29')
+    button.textContent = '已复制'
+    setTimeout(() => { button.textContent = '复制校验值' }, 1600)
+  } catch { button.textContent = '请手动复制' }
+})
+</script>
+</body>
+</html>

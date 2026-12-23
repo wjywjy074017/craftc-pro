@@ -6,6 +6,7 @@ import { UpdateClient } from '../electron/core/UpdateClient'
 import type { GitHubReleasePayload } from '../electron/core/updater'
 
 const tempDirs: string[] = []
+const manifestUrl = 'https://wjywjy074017.github.io/craftc-pro/updates/latest.json'
 
 function makeTempDir(): string {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'craftc-updater-reliability-'))
@@ -44,13 +45,31 @@ function releasePayload(): GitHubReleasePayload {
   }
 }
 
+function manifestPayload() {
+  return {
+    schemaVersion: 1,
+    version: '0.5.6',
+    tagName: 'v0.5.6',
+    name: 'CraftC Pro 0.5.6',
+    notes: '- reliability test',
+    publishedAt: '2026-12-23T08:00:00Z',
+    htmlUrl: 'https://wjywjy074017.github.io/craftc-pro/',
+    installer: {
+      name: 'CraftC-Pro-0.5.6-Setup-x64.exe',
+      size: 12,
+      sha256: 'a'.repeat(64),
+      urls: ['https://downloads.example/installer.exe'],
+    },
+    checksums: { urls: ['https://downloads.example/SHA256SUMS.txt'] },
+  }
+}
+
 function jsonResponse(payload: unknown): Response {
   return new Response(JSON.stringify(payload), {
     status: 200,
     headers: { 'content-type': 'application/json' },
   })
 }
-
 describe('UpdateClient reliability', () => {
   it('shares one in-flight check between manual and automatic calls', async () => {
     const dir = makeTempDir()
@@ -62,13 +81,14 @@ describe('UpdateClient reliability', () => {
     const fetchImpl = vi.fn(async () => {
       requestCount += 1
       await gate
-      return jsonResponse(releasePayload())
+      return jsonResponse(manifestPayload())
     }) as unknown as typeof fetch
     const client = new UpdateClient({
       currentVersion: '0.5.5',
       updatesDir: dir,
       fetchImpl,
       arch: 'x64',
+      manifestUrls: [manifestUrl],
     })
 
     const manual = client.check(true)
@@ -101,6 +121,7 @@ describe('UpdateClient reliability', () => {
       fetchImpl,
       arch: 'x64',
       requestTimeoutMs: 1000,
+      manifestUrls: [manifestUrl],
     })
 
     const startedAt = Date.now()
@@ -114,15 +135,11 @@ describe('UpdateClient reliability', () => {
     const dir = makeTempDir()
     let streamController: ReadableStreamDefaultController<Uint8Array> | null =
       null
-    const checksum = 'a'.repeat(64)
     const fetchImpl = vi.fn(
       async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input)
-        if (url.includes('/releases/latest')) return jsonResponse(releasePayload())
-        if (url.endsWith('SHA256SUMS.txt')) {
-          return new Response(
-            `${checksum}  CraftC-Pro-0.5.6-Setup-x64.exe\n`,
-          )
+        if (url.includes('/updates/latest.json')) {
+          return jsonResponse(manifestPayload())
         }
         return new Response(
           new ReadableStream<Uint8Array>({
@@ -151,6 +168,7 @@ describe('UpdateClient reliability', () => {
       updatesDir: dir,
       fetchImpl,
       arch: 'x64',
+      manifestUrls: [manifestUrl],
     })
 
     await client.check()

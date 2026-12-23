@@ -1,8 +1,57 @@
 import type { UpdateReleaseInfo } from '../../shared/types'
+import updateConfig from '../../update-config.json'
 
-export const UPDATE_REPO = 'wjywjy074017/craftc-pro'
+export const UPDATE_OWNER = updateConfig.owner
+export const UPDATE_REPO_NAME = updateConfig.repo
+export const UPDATE_REPO = `${UPDATE_OWNER}/${UPDATE_REPO_NAME}`
+export const UPDATE_PRODUCT_NAME = updateConfig.productName
+export const UPDATE_APP_EXE_NAME = updateConfig.appExeName
+export const UPDATE_ASSET_NAME_PATTERN = updateConfig.assetNamePattern
+export const UPDATE_PAGES_BASE = updateConfig.pagesBase.replace(/\/+$/u, '')
+export const UPDATE_MANIFEST_URL = `${UPDATE_PAGES_BASE}/updates/latest.json`
 export const UPDATE_RELEASES_API = `https://api.github.com/repos/${UPDATE_REPO}/releases/latest`
 export const UPDATE_RELEASES_PAGE = `https://github.com/${UPDATE_REPO}/releases`
+export const UPDATE_RAW_MANIFEST_URL = `https://raw.githubusercontent.com/${UPDATE_REPO}/main/docs/updates/latest.json`
+export const UPDATE_MIRROR_PREFIXES: string[] = Array.isArray(updateConfig.mirrorPrefixes)
+  ? updateConfig.mirrorPrefixes.filter(
+      (item): item is string => typeof item === 'string' && item.length > 0,
+    )
+  : []
+
+function isGitHubUrl(url: string): boolean {
+  return /^https:\/\/(?:github\.com|raw\.githubusercontent\.com|objects\.githubusercontent\.com)\//iu.test(
+    url,
+  )
+}
+
+export function buildGitHubMirrorUrls(
+  url: string,
+  prefixes: string[] = UPDATE_MIRROR_PREFIXES,
+): string[] {
+  const trimmed = url.trim()
+  if (!trimmed) return []
+  const result: string[] = []
+  const seen = new Set<string>()
+  const add = (candidate: string) => {
+    if (!candidate || seen.has(candidate)) return
+    seen.add(candidate)
+    result.push(candidate)
+  }
+  if (isGitHubUrl(trimmed)) {
+    for (const prefix of prefixes) {
+      if (!prefix) continue
+      const normalized = prefix.endsWith('/') ? prefix : `${prefix}/`
+      add(`${normalized}${trimmed}`)
+    }
+  }
+  add(trimmed)
+  return result
+}
+
+export const DEFAULT_MANIFEST_URLS = [
+  UPDATE_MANIFEST_URL,
+  ...buildGitHubMirrorUrls(UPDATE_RAW_MANIFEST_URL, UPDATE_MIRROR_PREFIXES.slice(0, 2)),
+]
 
 export interface GitHubReleaseAsset {
   name?: string
@@ -59,9 +108,147 @@ export function isNewerVersion(current: string, latest: string): boolean {
   return compareVersions(latest, current) > 0
 }
 
+export function normalizeSha256(value: unknown): string {
+  if (typeof value !== 'string') return ''
+  const text = value.trim().toLowerCase()
+  return /^[a-f0-9]{64}$/u.test(text) ? text : ''
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function stringValue(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+function isSafeHttpsUrl(value: string): boolean {
+  try {
+    const parsed = new URL(value)
+    return (
+      parsed.protocol === 'https:' &&
+      Boolean(parsed.hostname) &&
+      !parsed.username &&
+      !parsed.password
+    )
+  } catch {
+    return false
+  }
+}
+
+function sanitizeInstallerName(value: unknown): string {
+  const name = stringValue(value)
+  if (!name || name.length > 200) return ''
+  if (name === '.' || name === '..' || name.includes('..')) return ''
+  if (/[\\/]/u.test(name)) return ''
+  if (!name.toLowerCase().endsWith('.exe')) return ''
+  return name
+}
+
+function uniqueHttpsUrls(values: unknown): string[] {
+  if (!Array.isArray(values)) return []
+  const result: string[] = []
+  const seen = new Set<string>()
+  for (const value of values) {
+    const url = stringValue(value)
+    if (!url || !isSafeHttpsUrl(url) || seen.has(url)) continue
+    seen.add(url)
+    result.push(url)
+  }
+  return result
+}
+
+export function parseManifestPayload(
+  payload: unknown,
+  architecture = 'x64',
+): UpdateReleaseInfo | null {
+  if (!isRecord(payload)) return null
+  if (payload.schemaVersion !== 1) return null
+  const tagName = stringValue(payload.tagName)
+  const version = normalizeVersion(stringValue(payload.version) || tagName)
+  if (!version || !/^\d+(?:\.\d+)+/u.test(version)) return null
+  const installer = payload.installer
+  if (!isRecord(installer)) return null
+  const installerName = sanitizeInstallerName(installer.name)
+  if (!installerName) return null
+  const arch = architecture === 'arm64' ? 'arm64' : 'x64'
+  const lowerName = installerName.toLowerCase()
+  const matchesArch =
+    lowerName.endsWith(`setup-${arch}.exe`) ||
+    (arch === 'x64' && lowerName.endsWith('setup-x64.exe'))
+  if (!matchesArch) return null
+  const downloadUrls = uniqueHttpsUrls(
+    Array.isArray(installer.urls) ? installer.urls : [installer.url],
+  )
+  if (downloadUrls.length === 0) return null
+  const sha256 = normalizeSha256(installer.sha256)
+  const sizeValue = Number(installer.size ?? 0)
+  const installerSize =
+    Number.isFinite(sizeValue) && sizeValue > 0 ? Math.floor(sizeValue) : 0
+  const rawChecksumUrls: unknown[] = []
+  if (Array.isArray(payload.checksumUrls)) {
+    rawChecksumUrls.push(...payload.checksumUrls)
+  }
+  if (typeof payload.checksumsUrl === 'string') {
+    rawChecksumUrls.push(payload.checksumsUrl)
+  }
+  if (isRecord(payload.checksums)) {
+    if (Array.isArray(payload.checksums.urls)) {
+      rawChecksumUrls.push(...payload.checksums.urls)
+    }
+    if (typeof payload.checksums.url === 'string') {
+      rawChecksumUrls.push(payload.checksums.url)
+    }
+  }
+  const checksumUrls: string[] = []
+  const seenChecksums = new Set<string>()
+  for (const raw of rawChecksumUrls) {
+    const url = stringValue(raw)
+    if (!url || !isSafeHttpsUrl(url)) continue
+    for (const candidate of buildGitHubMirrorUrls(url)) {
+      if (seenChecksums.has(candidate)) continue
+      seenChecksums.add(candidate)
+      checksumUrls.push(candidate)
+    }
+  }
+  if (!sha256 && checksumUrls.length === 0) return null
+  const downloadUrl =
+    downloadUrls.find((url) => /^https:\/\/github\.com\//iu.test(url)) ??
+    downloadUrls[0]!
+  const checksumsUrl = checksumUrls[0] ?? ''
+  const htmlUrl = stringValue(payload.htmlUrl)
+  const githubUrl = stringValue(payload.githubUrl)
+  const notes =
+    typeof payload.notes === 'string'
+      ? payload.notes
+      : typeof payload.body === 'string'
+        ? payload.body
+        : ''
+  return {
+    version,
+    tagName: tagName || `v${version}`,
+    name: stringValue(payload.name) || `${UPDATE_PRODUCT_NAME} ${version}`,
+    notes,
+    publishedAt: stringValue(payload.publishedAt),
+    htmlUrl: isSafeHttpsUrl(htmlUrl)
+      ? htmlUrl
+      : isSafeHttpsUrl(githubUrl)
+        ? githubUrl
+        : UPDATE_RELEASES_PAGE,
+    installerName,
+    installerSize,
+    downloadUrl,
+    downloadUrls,
+    checksumsUrl,
+    checksumUrls,
+    sha256,
+  }
+}
+
 export function parseReleasePayload(
   payload: GitHubReleasePayload,
   architecture = 'x64',
+  mirrorPrefixes: string[] = UPDATE_MIRROR_PREFIXES,
 ): UpdateReleaseInfo | null {
   if (payload.draft || payload.prerelease) return null
   const tagName = (payload.tag_name ?? '').trim()
@@ -84,17 +271,24 @@ export function parseReleasePayload(
       Boolean(asset.browser_download_url)
     )
   })
+  const downloadUrl = installer.browser_download_url
+  const checksumsUrl = checksums?.browser_download_url ?? ''
   return {
     version,
     tagName: tagName || `v${version}`,
-    name: (payload.name ?? `CraftC Pro ${version}`).trim(),
+    name: (payload.name ?? `${UPDATE_PRODUCT_NAME} ${version}`).trim(),
     notes: payload.body ?? '',
     publishedAt: payload.published_at ?? '',
     htmlUrl: payload.html_url || UPDATE_RELEASES_PAGE,
     installerName: installer.name,
     installerSize: Number(installer.size ?? 0),
-    downloadUrl: installer.browser_download_url,
-    checksumsUrl: checksums?.browser_download_url ?? '',
+    downloadUrl,
+    downloadUrls: buildGitHubMirrorUrls(downloadUrl, mirrorPrefixes),
+    checksumsUrl,
+    checksumUrls: checksumsUrl
+      ? buildGitHubMirrorUrls(checksumsUrl, mirrorPrefixes)
+      : [],
+    sha256: '',
   }
 }
 

@@ -515,7 +515,7 @@ export function SettingsModal({
               ) : null}
             </div>
             <p className="update-settings-note">
-              启动后会自动检查 GitHub 最新正式版本；安装包下载完成后会进行 SHA-256 校验，通过后即可一键安装并重启。
+              启动后会自动检查最新正式版本。更新清单优先从 GitHub Pages 获取，下载自动选择可用的国内镜像线路；安装包通过 SHA-256 校验后即可一键安装并重启。
             </p>
           </section>
           {message && <div className="settings-message">{message}</div>}

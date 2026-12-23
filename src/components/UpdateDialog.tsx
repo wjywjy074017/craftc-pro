@@ -106,13 +106,14 @@ export function UpdateDialog({
                   安装包 {formatSize(release.installerSize)}
                 </span>
               )}
+              <span className="update-meta-chip">自动选择可用线路</span>
             </div>
             <button
               className="update-link-button"
               onClick={() => onOpenRelease(release.htmlUrl)}
               disabled={installing}
             >
-              查看 GitHub 发布页 ↗
+              打开发布页 ↗
             </button>
           </div>
 
@@ -120,7 +121,7 @@ export function UpdateDialog({
             <div className="update-installing">
               <span className="update-spinner" aria-hidden="true" />
               <div>
-                <strong>正在安装 CraftC Pro {release.version}</strong>
+                <strong>正在安装 {release.name}</strong>
                 <p>
                   应用即将自动关闭并重新启动，请稍候片刻，不要手动结束安装进程。
                 </p>
@@ -167,7 +168,7 @@ export function UpdateDialog({
                   {formatSize(state.downloadedBytes)} /{' '}
                   {formatSize(state.totalBytes || release.installerSize)}
                 </span>
-                <span>完成后自动校验 SHA-256</span>
+                <span>支持国内镜像 · 完成后校验 SHA-256</span>
               </div>
             </div>
           )}

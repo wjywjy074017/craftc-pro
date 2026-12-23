@@ -83,7 +83,10 @@ export interface UpdateReleaseInfo {
   installerName: string
   installerSize: number
   downloadUrl: string
+  downloadUrls: string[]
   checksumsUrl: string
+  checksumUrls: string[]
+  sha256: string
 }
 
 export type UpdateStatus =
