@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -179,5 +179,14 @@ describe('UpdateClient reliability', () => {
     expect(cancelled.status).toBe('available')
     expect(cancelled.error).toBe('')
     expect(readdirSync(dir).filter((name) => name.endsWith('.part'))).toEqual([])
+  })
+
+  it('spawns the PowerShell update helper without DETACHED_PROCESS', () => {
+    const source = readFileSync(
+      new URL('../electron/core/UpdateService.ts', import.meta.url),
+      'utf8',
+    )
+    expect(source).toContain('UPDATE_HELPER_SPAWN_OPTIONS')
+    expect(source).not.toMatch(/detached:\s*true/u)
   })
 })

@@ -18,6 +18,7 @@ import {
   parseManifestPayload,
   parseReleasePayload,
   type GitHubReleasePayload,
+  UPDATE_HELPER_SPAWN_OPTIONS,
   UPDATE_MIRROR_PREFIXES,
 } from '../electron/core/updater'
 
@@ -259,8 +260,28 @@ describe('UpdateClient', () => {
     expect(script).toContain('Start-Process -FilePath $installer -ArgumentList $argLine')
     expect(script).not.toContain('@(\'/S\'')
     expect(script).toContain('Wait-Process -Id 4321 -Timeout 45')
+    // 安装脚本必须显示进度窗、写日志、等待安装进程（不能 -Wait 阻塞界面线程），并在失败时提示
+    expect(script).toContain("$version = '0.5.5'")
+    expect(script).toContain('Add-Type -AssemblyName System.Windows.Forms')
+    expect(script).toContain('ProgressBarStyle]::Marquee')
+    expect(script).toContain("'install-update-' + $version + '.log'")
+    expect(script).toContain('while ($proc -and -not $proc.HasExited')
+    expect(script).not.toContain('-PassThru -Wait')
+    expect(script).toContain('$code = if ($proc -and $proc.HasExited) { $proc.ExitCode } else { -2 }')
+    expect(script).toContain('MessageBox]::Show')
+    expect(script).toContain('Start-Process -FilePath $appExe -WorkingDirectory $installDir')
     await new Promise((resolve) => setTimeout(resolve, 750))
     expect(onQuit).toHaveBeenCalledTimes(1)
+  })
+
+  it('更新助手必须以非 detached 方式启动 PowerShell', () => {
+    // Windows 11 + PowerShell 5.1 上 detached: true 会让 powershell.exe 静默退出（码 0），
+    // 脚本不会执行；必须保持普通子进程，依赖 Electron 退出后子进程仍存活。
+    expect(UPDATE_HELPER_SPAWN_OPTIONS).toEqual({
+      detached: false,
+      stdio: 'ignore',
+      windowsHide: false,
+    })
   })
 
   it('GitHub Pages 不可用时回退 GitHub API，并为资产附加镜像', async () => {

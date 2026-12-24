@@ -1,6 +1,6 @@
 {
   "name": "craftc-pro",
-  "version": "0.5.7",
+  "version": "0.5.8",
   "description": "CraftC Pro - a local-first multi-language desktop IDE",
   "main": "dist-electron/main.js",
   "type": "module",

@@ -3,6 +3,7 @@ import path from 'node:path'
 import { app, net, shell } from 'electron'
 import type { UpdateState } from '../../shared/types'
 import {
+  UPDATE_HELPER_SPAWN_OPTIONS,
   UPDATE_PAGES_BASE,
   UPDATE_REPO,
 } from './updater'
@@ -61,11 +62,7 @@ export class UpdateService {
             '-File',
             scriptPath,
           ],
-          {
-            detached: true,
-            stdio: 'ignore',
-            windowsHide: true,
-          },
+          UPDATE_HELPER_SPAWN_OPTIONS,
         )
         if (!helper.pid) {
           throw new Error('无法启动更新安装脚本，请稍后重试。')

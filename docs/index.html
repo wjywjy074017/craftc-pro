@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CraftC Pro 0.5.7 · 下载</title>
+<title>CraftC Pro 0.5.8 · 下载</title>
 <style>
 :root { color-scheme: light; --bg:#f4f6fa; --surface:#ffffff; --surface-2:#f7f9fc; --border:#dbe3ee; --text:#172033; --muted:#5f6f86; --accent:#0f9f75; --accent-2:#0b7a5a; --shadow:0 24px 70px rgba(30,50,80,.14); }
 * { box-sizing: border-box; }
@@ -48,36 +48,36 @@ h1 { margin:12px 0 8px; font-size:30px; letter-spacing:-.03em; }
 <main>
   <section class="hero">
     <div class="brand"><span class="brand-dot"></span>CraftC Pro · RELEASE</div>
-    <h1>CraftC Pro 0.5.7</h1>
+    <h1>CraftC Pro 0.5.8</h1>
     <p class="lede">国内网络可直接通过镜像下载。更新程序会优先读取 GitHub Pages 更新清单，并在多条下载线路之间自动切换。</p>
-    <div class="route"><span class="old">v0.5.7</span><span class="arrow">→</span><span class="new">最新正式版</span></div>
+    <div class="route"><span class="old">v0.5.8</span><span class="arrow">→</span><span class="new">最新正式版</span></div>
     <div class="meta">
-      <span>发布于 2026/12/23 16:19</span>
+      <span>发布于 2026/12/24 12:54</span>
       <span>安装包 336.0 MB</span>
       <span>SHA-256 校验</span>
     </div>
     <div class="actions">
-<a class="button primary" href="https://gh-proxy.org/https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.7/CraftC-Pro-0.5.7-Setup-x64.exe" target="_blank" rel="noreferrer">推荐镜像下载 · gh-proxy.org</a>
-<a class="button secondary" href="https://ghfile.geekertao.top/https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.7/CraftC-Pro-0.5.7-Setup-x64.exe" target="_blank" rel="noreferrer">备用镜像下载 · ghfile.geekertao.top</a>
-<a class="button secondary" href="https://gh-proxy.com/https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.7/CraftC-Pro-0.5.7-Setup-x64.exe" target="_blank" rel="noreferrer">备用镜像下载 · gh-proxy.com</a>
-<a class="button secondary" href="https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.7/CraftC-Pro-0.5.7-Setup-x64.exe" target="_blank" rel="noreferrer">GitHub 原始下载（需代理）</a>
+<a class="button primary" href="https://gh-proxy.org/https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.8/CraftC-Pro-0.5.8-Setup-x64.exe" target="_blank" rel="noreferrer">推荐镜像下载 · gh-proxy.org</a>
+<a class="button secondary" href="https://ghfile.geekertao.top/https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.8/CraftC-Pro-0.5.8-Setup-x64.exe" target="_blank" rel="noreferrer">备用镜像下载 · ghfile.geekertao.top</a>
+<a class="button secondary" href="https://gh-proxy.com/https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.8/CraftC-Pro-0.5.8-Setup-x64.exe" target="_blank" rel="noreferrer">备用镜像下载 · gh-proxy.com</a>
+<a class="button secondary" href="https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.8/CraftC-Pro-0.5.8-Setup-x64.exe" target="_blank" rel="noreferrer">GitHub 原始下载（需代理）</a>
     </div>
     <div class="hash-box">
-      <code id="sha256">c56e9473e7243bf8e7c7cb65efc5a527af41b9f7685dfd30c64e4f9a70387b29  CraftC-Pro-0.5.7-Setup-x64.exe</code>
+      <code id="sha256">0d85ce6e45f5ff482f957b4d544b2154b940021f745d1ecfbb02bca03188cc08  CraftC-Pro-0.5.8-Setup-x64.exe</code>
       <button class="copy" id="copy-sha" type="button">复制校验值</button>
     </div>
   </section>
   <section class="section">
     <div class="section-head"><h2>更新内容</h2><span>WHAT&apos;S NEW</span></div>
-    <div class="notes"><ul><li>更新检查优先读取 GitHub Pages 静态清单，GitHub API 作为兜底；国内网络无需代理即可检查更新。</li><li>下载自动使用国内镜像线路（<code>gh-proxy.com</code>、<code>gh-proxy.org</code>、<code>ghfile.geekertao.top</code>），某条线路失败或校验不通过会自动切换下一条。</li><li>新增 GitHub Pages 下载页，展示最新版本、更新内容、安装包大小、SHA-256 校验值和多条镜像下载入口。</li><li>更新清单集中下发更新内容、安装包信息、校验值与线路列表，后续更换镜像无需重新发布客户端。</li><li>安装包下载流程支持取消、超时、断流清理；下载完成后校验 SHA-256，安装前再次校验并自动保存未保存文件。</li><li>设置与更新弹窗文案同步说明镜像加速与自动校验；发布页按钮改为打开无需代理的说明页。</li><li>修复静默安装参数 <code>/D=</code> 在路径包含空格时被 PowerShell 重新拆分、导致更新安装后仍停留在旧版本的问题。</li></ul></div>
+    <div class="notes"><ul><li>修复应用内更新点击“立即安装并重启”后应用直接退出、更新实际未安装的问题：Windows 下改用非 detached 方式启动 PowerShell 更新助手，避免 <code>powershell.exe</code> 被系统立即静默退出。</li><li>更新安装过程新增可见进度窗口与中文提示，依次显示准备、安装、启动阶段，避免长时间安装被误认为闪退。</li><li>更新安装日志写入 <code>updates\install-update-&lt;版本&gt;.log</code>；安装失败时弹窗提示退出码与日志位置，并尽量重新打开现有版本。</li><li>安装等待改为轮询安装进程并保持进度窗口响应，超时（4 小时）或异常退出时按失败处理并提示。</li></ul></div>
   </section>
-  <p class="footer">此页面由 GitHub Pages 托管，无需代理即可访问。<br>GitHub 发布页：<a href="https://github.com/wjywjy074017/craftc-pro/releases/tag/v0.5.7" target="_blank" rel="noreferrer">https://github.com/wjywjy074017/craftc-pro/releases/tag/v0.5.7</a></p>
+  <p class="footer">此页面由 GitHub Pages 托管，无需代理即可访问。<br>GitHub 发布页：<a href="https://github.com/wjywjy074017/craftc-pro/releases/tag/v0.5.8" target="_blank" rel="noreferrer">https://github.com/wjywjy074017/craftc-pro/releases/tag/v0.5.8</a></p>
 </main>
 <script>
 const button = document.getElementById('copy-sha')
 button?.addEventListener('click', async () => {
   try {
-    await navigator.clipboard.writeText('c56e9473e7243bf8e7c7cb65efc5a527af41b9f7685dfd30c64e4f9a70387b29')
+    await navigator.clipboard.writeText('0d85ce6e45f5ff482f957b4d544b2154b940021f745d1ecfbb02bca03188cc08')
     button.textContent = '已复制'
     setTimeout(() => { button.textContent = '复制校验值' }, 1600)
   } catch { button.textContent = '请手动复制' }

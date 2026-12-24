@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "version": "0.5.8",
+  "tagName": "v0.5.8",
+  "name": "CraftC Pro 0.5.8",
+  "notes": "- 修复应用内更新点击“立即安装并重启”后应用直接退出、更新实际未安装的问题：Windows 下改用非 detached 方式启动 PowerShell 更新助手，避免 `powershell.exe` 被系统立即静默退出。\n- 更新安装过程新增可见进度窗口与中文提示，依次显示准备、安装、启动阶段，避免长时间安装被误认为闪退。\n- 更新安装日志写入 `updates\\install-update-<版本>.log`；安装失败时弹窗提示退出码与日志位置，并尽量重新打开现有版本。\n- 安装等待改为轮询安装进程并保持进度窗口响应，超时（4 小时）或异常退出时按失败处理并提示。",
+  "publishedAt": "2026-12-24T04:54:22.497Z",
+  "htmlUrl": "https://wjywjy074017.github.io/craftc-pro/",
+  "githubUrl": "https://github.com/wjywjy074017/craftc-pro/releases/tag/v0.5.8",
+  "installer": {
+    "name": "CraftC-Pro-0.5.8-Setup-x64.exe",
+    "size": 352316640,
+    "sha256": "0d85ce6e45f5ff482f957b4d544b2154b940021f745d1ecfbb02bca03188cc08",
+    "urls": [
+      "https://gh-proxy.org/https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.8/CraftC-Pro-0.5.8-Setup-x64.exe",
+      "https://ghfile.geekertao.top/https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.8/CraftC-Pro-0.5.8-Setup-x64.exe",
+      "https://gh-proxy.com/https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.8/CraftC-Pro-0.5.8-Setup-x64.exe",
+      "https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.8/CraftC-Pro-0.5.8-Setup-x64.exe"
+    ]
+  },
+  "checksums": {
+    "urls": [
+      "https://gh-proxy.org/https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.8/SHA256SUMS.txt",
+      "https://ghfile.geekertao.top/https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.8/SHA256SUMS.txt",
+      "https://gh-proxy.com/https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.8/SHA256SUMS.txt",
+      "https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.8/SHA256SUMS.txt"
+    ]
+  }
+}
