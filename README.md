@@ -16,9 +16,9 @@ CraftC Pro 是一个面向 Windows 的本地多语言桌面 IDE，支持 C、C++
 
 从 [GitHub Releases](https://github.com/wjywjy074017/craftc-pro/releases/latest) 下载最新 Windows x64 安装包：
 
-- [CraftC-Pro-0.5.8-Setup-x64.exe](https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.8/CraftC-Pro-0.5.8-Setup-x64.exe)
-- [SHA256SUMS.txt](https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.8/SHA256SUMS.txt)
-- [安装说明](https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.8/INSTALL-zh-CN.txt)
+- [CraftC-Pro-0.5.9-Setup-x64.exe](https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.9/CraftC-Pro-0.5.9-Setup-x64.exe)
+- [SHA256SUMS.txt](https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.9/SHA256SUMS.txt)
+- [安装说明](https://github.com/wjywjy074017/craftc-pro/releases/download/v0.5.9/INSTALL-zh-CN.txt)
 
 安装包已内置 GCC/G++、OpenJDK、CPython、clangd、Pyright 和 JDT LS，无需单独安装编译环境。安装包使用本地开发证书签名，首次运行可能出现 Windows SmartScreen 提示，请先核对 SHA-256。
 
