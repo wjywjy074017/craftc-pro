@@ -1,5 +1,17 @@
 # CraftC Agent 说明
 
+## 四款专属版（C / C++ / Java / Python，2026-12-25）
+
+- 产品定义在 `products.json`（名称、语言、appId、exe、仓库、更新通道、按语言裁剪的 `runtimeResources`、图标与强调色）；`shared/product.ts` 读取并通过 Vite `define` 的 `__CRAFTC_PRODUCT__` 注入当前产品（`full` = 完整多语言版）。
+- 专属版只保留自己的语言：主进程在 RuntimeRegistry / RunCoordinator / LspManager / DebugService / AiService 中按 `productAllowsLanguage` 限制；渲染层 `App.tsx` 固定 `homeLanguage`，`LanguageHome` 以 `lockedLanguage` 隐藏语言选择页与“更换语言”。
+- 用户数据目录：专属版为 `%APPDATA%\<产品名>`（如 `C:\Users\Administrator\AppData\Roaming\CraftC C`），并由 `CRAFTC_USER_DATA_DIR` 覆盖。
+- 打包：`powershell -File scripts\package-windows.ps1 -Product c|cpp|java|python -CompressionLevel 9`；脚本调用 `prepare-product-build.mjs` 生成 `.tmp\electron-builder.<id>.json`（独立 appId/productName/executableName/图标/output、裁剪后的 extraResources），输出在 `release\products\<id>\`，安装包名即 `CraftC-C-0.5.8-Setup-x64.exe` 等英文资产名。
+- 签名：`scripts\sign-release.ps1 -Version 0.5.8 -Product <id> -RequireTrustedPublisher`。
+- 更新清单：`node scripts\update-release-manifest.mjs --product <id> --installer release/products/<id>/<asset> --notes-file .tmp/release-notes-<id>.md`，产物写入 `release\products\<id>\docs\updates\latest.json` 与 `docs\index.html`（对应产品仓库 Pages 的 `main /docs`）。
+- UI：`src/theme-claude.css` 与 `styles.css` 中的颜色映射为低饱和 Claude 风格（暖纸/墨色/陶土 + 四款点缀色）；Monaco 使用 `craftc-light` / `craftc-dark` 主题；终端配色在 `TerminalPane.tsx`。
+- 图标：采用低饱和暖橙 SVG（`build\products\svg\<id>.svg`，配色 `#B96A44` / `#C9805A` / `#D9A278` + 米白 `#F6F0E4`），用无头 Chrome（`--default-background-color=00000000 --window-size=512,512`）渲染为 `build\products\<id>.png`；`scripts\generate-product-icons.ps1` 为早先的字母图标生成器，已被上述图标取代。PS 5.1 读取 `products.json` 必须加 `-Encoding UTF8`。
+- 批量构建/签名/清单/截图：`.tmp\build-products.mjs`（可 `--only python` 等）；发布四仓库：`.tmp\publish-products.mjs`（依赖 `.tmp\gh-push.mjs`）；官网同步：`.tmp\sync-site.mjs`。
+
 ## 打包与压缩经验（2026-12-23）
 
 - 运行时约 1.1GB、约 1.1 万个文件；NSIS 打包瓶颈是 7za 压缩、文件复制/签名扫描和 NSIS 写盘。

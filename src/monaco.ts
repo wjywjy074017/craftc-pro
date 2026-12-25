@@ -13,6 +13,43 @@ self.MonacoEnvironment = {
 
 loader.config({ monaco })
 
+// Claude 风格低饱和编辑器主题：暖纸底 / 暖墨底，陶土色光标与选区。
+let claudeThemesRegistered = false
+export function registerClaudeThemes(): void {
+  if (claudeThemesRegistered) return
+  claudeThemesRegistered = true
+  monaco.editor.defineTheme('craftc-light', {
+    base: 'vs',
+    inherit: true,
+    rules: [],
+    colors: {
+      'editor.background': '#fbfaf7',
+      'editor.foreground': '#29261f',
+      'editor.lineHighlightBackground': '#f4f2ec',
+      'editor.selectionBackground': '#e9d6ca',
+      'editorCursor.foreground': '#c96442',
+      'editorLineNumber.foreground': '#a39e93',
+      'editorLineNumber.activeForeground': '#6e6a5e',
+    },
+  })
+  monaco.editor.defineTheme('craftc-dark', {
+    base: 'vs-dark',
+    inherit: true,
+    rules: [],
+    colors: {
+      'editor.background': '#1f1e1d',
+      'editor.foreground': '#ece9e0',
+      'editor.lineHighlightBackground': '#282725',
+      'editor.selectionBackground': '#4a3a32',
+      'editorCursor.foreground': '#d97757',
+      'editorLineNumber.foreground': '#6f6b60',
+      'editorLineNumber.activeForeground': '#b5b0a4',
+    },
+  })
+}
+
+registerClaudeThemes()
+
 let snippetsRegistered = false
 
 export function registerEditorSnippets(): typeof monaco {

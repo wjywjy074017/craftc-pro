@@ -20,6 +20,7 @@ import type {
 import { NativeCEngine } from './engines/NativeCEngine'
 import { PythonEngine } from './engines/PythonEngine'
 import { JavaEngine } from './engines/JavaEngine'
+import { PRODUCT, productAllowsLanguage } from '../../shared/product'
 
 interface ActiveRun {
   sessionId: string
@@ -39,6 +40,11 @@ export class RunCoordinator {
   async start(request: RunRequest): Promise<RunStarted> {
     const language = languageFromPath(request.relativePath)
     if (!language) throw new Error('当前文件不是受支持的语言。')
+    if (!productAllowsLanguage(language)) {
+      throw new Error(
+        `${PRODUCT?.productName ?? '当前版本'} 仅支持 ${PRODUCT?.mark ?? ''} 语言，请在对应专属版中打开该文件。`,
+      )
+    }
     if (!isRunnableSource(request.relativePath)) {
       throw new Error('头文件不能直接运行，请切换到对应的 C/C++ 源文件。')
     }

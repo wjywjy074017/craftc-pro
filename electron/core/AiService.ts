@@ -20,6 +20,12 @@ import { ProjectService } from './ProjectService'
 import { SnapshotService } from './SnapshotService'
 import { languageFromPath } from './language'
 import { checkPatchStatics } from './PatchStaticChecker'
+import {
+  PRODUCT,
+  PRODUCT_NAME,
+  productAllowsFile,
+  productAllowsLanguage,
+} from '../../shared/product'
 
 export const SYSTEM_PROMPT_PREFIX =
   '你是资深 Windows 桌面端多语言开发工程师，精通 C、C++、Java 与 Python。\n'
@@ -332,20 +338,39 @@ export class AiService {
   ): Promise<AiResponse> {
     const language = languageFromPath(request.relativePath)
     if (!language) throw new Error('当前文件语言不受支持。')
+    if (!productAllowsLanguage(language)) {
+      throw new Error(
+        `${PRODUCT_NAME} 的 AI 助手仅支持 ${PRODUCT?.mark ?? ''} 语言。`,
+      )
+    }
     const project = new ProjectService(request.root)
     const relativePath = request.relativePath.replaceAll('\\', '/')
     const source = await project.readFile(relativePath)
     const history = normalizeHistory(request.history)
     const state = await project.getState()
     const fileList = this.flattenFiles(state.tree)
-      .filter((file) => languageFromPath(file) !== null)
+      .filter(
+        (file) =>
+          languageFromPath(file) !== null &&
+          (!PRODUCT || productAllowsFile(file)),
+      )
       .sort((left, right) => left.localeCompare(right, 'en'))
       .join('\n')
 
+    const productRules = PRODUCT
+      ? `
+专属版本要求：
+- 本应用是 ${PRODUCT_NAME}，只面向 ${PRODUCT.mark} 语言。
+- 只生成或修改 ${PRODUCT.mark} 源文件，不要引入其他编程语言（除非用户明确要求解释对比）。
+- 修改后的每个文件必须使用完整代码块输出，禁止省略号和 Git Diff 符号。
+`
+      : ''
     const systemPrompt =
-      SYSTEM_PROMPT_PREFIX +
+      (PRODUCT ? PRODUCT.aiRole : SYSTEM_PROMPT_PREFIX) +
       (request.action === 'generate'
-        ? `${MULTI_LANGUAGE_RULES}\n${Object.values(LANGUAGE_RULES).join('\n')}`
+        ? PRODUCT
+          ? `${productRules}\n${LANGUAGE_RULES[PRODUCT.language]}`
+          : `${MULTI_LANGUAGE_RULES}\n${Object.values(LANGUAGE_RULES).join('\n')}`
         : LANGUAGE_RULES[language]) +
       '\n' +
       ACTION_RULES[request.action]

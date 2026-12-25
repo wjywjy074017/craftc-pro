@@ -29,7 +29,11 @@
     "release:manifest": "node scripts/update-release-manifest.mjs",
     "package:max": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-windows.ps1 -Architecture x64 -CompressionLevel 9",
     "package:quick": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-windows.ps1 -Architecture x64 -SkipBuild",
-    "package:store": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-windows.ps1 -Architecture x64 -CompressionLevel 0"
+    "package:store": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-windows.ps1 -Architecture x64 -CompressionLevel 0",
+    "package:c": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-windows.ps1 -Architecture x64 -Product c",
+    "package:cpp": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-windows.ps1 -Architecture x64 -Product cpp",
+    "package:java": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-windows.ps1 -Architecture x64 -Product java",
+    "package:python": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-windows.ps1 -Architecture x64 -Product python"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",

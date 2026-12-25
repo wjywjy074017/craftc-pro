@@ -75,14 +75,14 @@ async function main() {
       const expectedColor =
         language === 'java'
           ? {
-              accent: '#ff8965',
-              rgb: ['255, 137, 101', '184, 74, 46'],
+              accent: '#a8613f',
+              rgb: ['168, 97, 63', '135, 74, 45'],
               label: 'Java',
               screenshot: 'artifacts/language-ai-color-java.png',
             }
           : {
-              accent: '#e7c345',
-              rgb: ['231, 195, 69', '137, 104, 0'],
+              accent: '#c58a5f',
+              rgb: ['197, 138, 95', '159, 106, 68'],
               label: 'Python',
               screenshot: 'artifacts/language-ai-color.png',
             }

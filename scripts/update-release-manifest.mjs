@@ -4,9 +4,30 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const config = JSON.parse(readFileSync(path.join(root, 'update-config.json'), 'utf8'))
+const baseConfig = JSON.parse(readFileSync(path.join(root, 'update-config.json'), 'utf8'))
 const packageJson = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'))
+const products = JSON.parse(readFileSync(path.join(root, 'products.json'), 'utf8'))
 const args = parseArgs(process.argv.slice(2))
+const productId = String(args.product || '').trim().toLowerCase()
+const product = productId ? products[productId] : null
+if (productId && !product) {
+  console.error(`Unknown product: ${productId}`)
+  process.exit(1)
+}
+// 专属版使用 products.json 中各自的身份与更新通道；完整版沿用 update-config.json。
+const config = product
+  ? {
+      owner: product.owner,
+      repo: product.repo,
+      productName: product.productName,
+      assetNamePattern: product.assetNamePattern,
+      pagesBase: product.pagesBase,
+      mirrorPrefixes: baseConfig.mirrorPrefixes,
+    }
+  : baseConfig
+const outRoot = product
+  ? path.join(root, 'release', 'products', product.id, 'docs')
+  : path.join(root, 'docs')
 
 function parseArgs(argv) {
   const result = {}
@@ -300,7 +321,7 @@ const manifest = {
     urls: [...mirror(checksumUrl), checksumUrl],
   },
 }
-const docsUpdates = path.join(root, 'docs', 'updates')
+const docsUpdates = path.join(outRoot, 'updates')
 mkdirSync(docsUpdates, { recursive: true })
 writeFileSync(
   path.join(docsUpdates, 'latest.json'),
@@ -312,7 +333,7 @@ writeFileSync(
   `${JSON.stringify(manifest, null, 2)}\n`,
   'utf8',
 )
-writeFileSync(path.join(root, 'docs', 'index.html'), renderPage(manifest, config), 'utf8')
+writeFileSync(path.join(outRoot, 'index.html'), renderPage(manifest, config), 'utf8')
 console.log(`Manifest written for ${config.productName} ${version}`)
 console.log(`  sha256: ${sha256}`)
 console.log(`  size: ${size}`)

@@ -13,6 +13,7 @@ import {
   DEFAULT_MANIFEST_URLS,
   UPDATE_APP_EXE_NAME,
   UPDATE_MIRROR_PREFIXES,
+  UPDATE_PRODUCT_NAME,
   UPDATE_RELEASES_API,
   buildGitHubMirrorUrls,
   isNewerVersion,
@@ -681,7 +682,7 @@ export class UpdateClient {
   ): string {
     const single = (value: string): string => value.replaceAll("'", "''")
     const installMessage =
-      'Set-UpdateMessage (("正在安装 CraftC Pro {0}，请稍候…" -f $version) + [Environment]::NewLine + "安装过程可能需要数分钟，期间请勿关闭此窗口，也不要重新打开程序。")'
+      `Set-UpdateMessage (("正在安装 ${UPDATE_PRODUCT_NAME} {0}，请稍候…" -f $version) + [Environment]::NewLine + "安装过程可能需要数分钟，期间请勿关闭此窗口，也不要重新打开程序。")`
     return [
       "$ErrorActionPreference = 'SilentlyContinue'",
       `$version = '${single(version)}'`,
@@ -699,7 +700,7 @@ export class UpdateClient {
       '  Add-Type -AssemblyName System.Windows.Forms',
       '  Add-Type -AssemblyName System.Drawing',
       '  $form = New-Object System.Windows.Forms.Form',
-      "  $form.Text = 'CraftC Pro 更新'",
+      `  $form.Text = '${single(UPDATE_PRODUCT_NAME)} 更新'`,
       '  $form.ClientSize = New-Object System.Drawing.Size(480, 200)',
       "  $form.StartPosition = 'CenterScreen'",
       '  $form.TopMost = $true',
@@ -711,7 +712,7 @@ export class UpdateClient {
       '  $label.Location = New-Object System.Drawing.Point(24, 20)',
       '  $label.Size = New-Object System.Drawing.Size(432, 96)',
       "  $label.Font = New-Object -TypeName System.Drawing.Font -ArgumentList 'Microsoft YaHei UI', 10",
-      '  $label.Text = ("正在准备安装 CraftC Pro {0}，请稍候…" -f $version) + [Environment]::NewLine + "安装过程可能需要数分钟，期间请勿关闭此窗口，也不要重新打开程序。"',
+      `  $label.Text = ("正在准备安装 ${single(UPDATE_PRODUCT_NAME)} {0}，请稍候…" -f $version) + [Environment]::NewLine + "安装过程可能需要数分钟，期间请勿关闭此窗口，也不要重新打开程序。"`,
       '  $form.Controls.Add($label)',
       '  $bar = New-Object System.Windows.Forms.ProgressBar',
       '  $bar.Location = New-Object System.Drawing.Point(24, 132)',
@@ -756,7 +757,7 @@ export class UpdateClient {
       '} else {',
       '  Write-UpdateLog "install failed: exitCode=$code appExeExists=$installed"',
       '  if ($form -and -not $form.IsDisposed) { try { $form.Close(); $form.Dispose() } catch {} }',
-      '  try { [System.Windows.Forms.MessageBox]::Show(("更新安装没有成功（安装程序退出码：{0}）。" -f $code) + [Environment]::NewLine + "日志：" + $logPath, "CraftC Pro 更新", "OK", "Warning") | Out-Null } catch {}',
+      `  try { [System.Windows.Forms.MessageBox]::Show(("更新安装没有成功（安装程序退出码：{0}）。" -f $code) + [Environment]::NewLine + "日志：" + $logPath, "${single(UPDATE_PRODUCT_NAME)} 更新", "OK", "Warning") | Out-Null } catch {}`,
       '  if ($installed) { Start-Process -FilePath $appExe -WorkingDirectory $installDir }',
       '}',
       'Remove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force',

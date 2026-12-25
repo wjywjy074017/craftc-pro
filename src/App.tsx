@@ -46,6 +46,12 @@ import { TerminalPane, type TerminalHandle } from './components/TerminalPane'
 import { UpdateDialog } from './components/UpdateDialog'
 import { applyLspDiagnostics } from './lsp'
 import { LANGUAGE_PROFILES } from './languageProfiles'
+import {
+  PRODUCT,
+  PRODUCT_ID,
+  PRODUCT_NAME,
+  productAllowsLanguage,
+} from '../shared/product'
 import { monaco } from './monaco'
 import { useTheme } from './theme'
 import {
@@ -176,7 +182,9 @@ export default function App() {
   const [debugCompact, setDebugCompact] = useState(true)
   const terminalBeforeDebugRef = useRef(true)
   const [statusMessage, setStatusMessage] = useState('准备就绪')
-  const [homeLanguage, setHomeLanguage] = useState<LanguageId | null>(null)
+  const [homeLanguage, setHomeLanguage] = useState<LanguageId | null>(
+    PRODUCT ? PRODUCT.language : null,
+  )
   const [aiDraft, setAiDraft] = useState<{
     key: number
     action: AiAction
@@ -251,6 +259,13 @@ export default function App() {
     [contents, savedContents],
   )
   updateDirtyPathsRef.current = dirtyPaths
+
+  useEffect(() => {
+    document.title = PRODUCT_NAME
+    if (PRODUCT_ID !== 'full') {
+      document.documentElement.dataset.product = PRODUCT_ID
+    }
+  }, [])
 
   useEffect(() => {
     setAiHistory([])
@@ -767,7 +782,7 @@ export default function App() {
     try {
       const state = await window.craftc.workspace.chooseRoot()
       if (state) {
-        setHomeLanguage(null)
+        setHomeLanguage(PRODUCT ? PRODUCT.language : null)
         await acceptProjectState(state, true)
         setExplorerOpen(false)
         setStatusMessage(`已打开 ${state.root}`)
@@ -933,7 +948,7 @@ export default function App() {
 
   const closeTabNow = (relativePath: string) => {
     if (tabs.length === 1 && tabs[0] === relativePath) {
-      setHomeLanguage(null)
+      setHomeLanguage(PRODUCT ? PRODUCT.language : null)
     }
     setTabs((current) => {
       const next = current.filter((path) => path !== relativePath)
@@ -1205,10 +1220,12 @@ export default function App() {
     <div className="app-shell">
       <header className="topbar">
         <div className="brand">
-          <div className="brand-mark">C</div>
+          <div className={`brand-mark ${PRODUCT ? 'is-product' : ''}`}>
+            {PRODUCT ? PRODUCT.mark : 'C'}
+          </div>
           <div>
-            <strong>CraftC</strong>
-            <span>PRO</span>
+            <strong>{PRODUCT ? PRODUCT.productName : 'CraftC'}</strong>
+            <span>{PRODUCT ? '专属版' : 'PRO'}</span>
           </div>
         </div>
 
@@ -1234,15 +1251,15 @@ export default function App() {
           className="toolbar-button"
           onClick={() => {
             setActivePath('')
-            setHomeLanguage(null)
+            setHomeLanguage(PRODUCT ? PRODUCT.language : null)
             setAiOpen(false)
             setDebugOpen(false)
           }}
-          title="返回语言首页"
-          aria-label="返回语言首页"
+          title={PRODUCT ? '返回工作台首页' : '返回语言首页'}
+          aria-label={PRODUCT ? '返回工作台首页' : '返回语言首页'}
         >
           <Icon name="home" />
-          <span className="toolbar-label">语言首页</span>
+          <span className="toolbar-label">{PRODUCT ? '工作台首页' : '语言首页'}</span>
         </button>
         <button
           className="toolbar-button"
@@ -1469,7 +1486,9 @@ export default function App() {
                 root={project?.root ?? ''}
                 path={activePath}
                 language={monacoLanguage(activeLanguage)}
-                lspLanguage={activeLanguage}
+                lspLanguage={
+                  productAllowsLanguage(activeLanguage) ? activeLanguage : null
+                }
                 theme={resolvedTheme}
                 value={activeContent}
                 saved={activeContent === (savedContents[activePath] ?? '')}
@@ -1503,6 +1522,8 @@ export default function App() {
             <div className="welcome language-welcome">
               <LanguageHome
                 selectedLanguage={homeLanguage}
+                lockedLanguage={PRODUCT ? PRODUCT.language : null}
+                productName={PRODUCT ? PRODUCT.productName : null}
                 projectRoot={project?.root ?? ''}
                 sourceFiles={allSourceFiles}
                 runtimes={runtimes}

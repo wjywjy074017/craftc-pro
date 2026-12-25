@@ -27,6 +27,7 @@ import { runtimeRoots } from './RuntimeLayout'
 import { resolveOnPath } from './ProcessRunner'
 import { NativeCEngine } from './engines/NativeCEngine'
 import type { CompileResult, EngineContext } from './engines/LanguageEngine'
+import { PRODUCT, productAllowsLanguage } from '../../shared/product'
 
 interface PendingCommand {
   resolve: (parsed: MiParsed) => void
@@ -127,6 +128,11 @@ export class DebugService {
 
     const ext = path.extname(request.relativePath).toLowerCase()
     const language: DebugLanguage = ext === '.cpp' || ext === '.cc' || ext === '.cxx' ? 'cpp' : 'c'
+    if (!productAllowsLanguage(language)) {
+      throw new Error(
+        `${PRODUCT?.productName ?? '当前版本'} 不支持调试该语言，请使用 C 或 C++ 专属版。`,
+      )
+    }
     const project = new ProjectService(request.root)
     const filePath = project.resolve(request.relativePath)
 

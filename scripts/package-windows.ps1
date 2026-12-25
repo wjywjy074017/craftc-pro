@@ -3,13 +3,20 @@
     [string]$Architecture = 'x64',
     [ValidateRange(0, 9)]
     [int]$CompressionLevel = 3,
+    [ValidateSet('full', 'c', 'cpp', 'java', 'python')]
+    [string]$Product = 'full',
     [switch]$SkipBuild,
+    [switch]$SkipTypecheck,
     [switch]$Sign
 )
 
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 Set-Location $projectRoot
+
+# Vite define: 构建期注入产品变体（full = 完整多语言版）。
+$env:CRAFTC_PRODUCT = $Product
+$isDedicated = $Product -ne 'full'
 
 $env:ELECTRON_MIRROR = 'https://npmmirror.com/mirrors/electron/'
 $env:ELECTRON_BUILDER_BINARIES_MIRROR = 'https://npmmirror.com/mirrors/electron-builder-binaries/'
@@ -54,10 +61,22 @@ $node = if ($env:CODEX_MCP_NODE_PATH -and (Test-Path -LiteralPath $env:CODEX_MCP
     (Get-Command node -ErrorAction Stop).Source
 }
 
-if (-not $SkipBuild) {
-    & $node 'node_modules\typescript\bin\tsc' --noEmit
+# 专属产品：按 products.json 生成独立的 electron-builder 配置（裁剪运行时、独立 appId/名称/图标/输出目录）。
+$builderConfigArgs = @()
+if ($isDedicated) {
+    & $node 'scripts\prepare-product-build.mjs' --product $Product
     if ($LASTEXITCODE -ne 0) {
-        throw 'TypeScript validation failed.'
+        throw "Failed to prepare builder config for product $Product."
+    }
+    $builderConfigArgs = @('--config', (Join-Path $projectRoot ".tmp\electron-builder.$Product.json"))
+}
+
+if (-not $SkipBuild) {
+    if (-not $SkipTypecheck) {
+        & $node 'node_modules\typescript\bin\tsc' --noEmit
+        if ($LASTEXITCODE -ne 0) {
+            throw 'TypeScript validation failed.'
+        }
     }
     & $node 'node_modules\vite\bin\vite.js' build
     if ($LASTEXITCODE -ne 0) {
@@ -79,7 +98,7 @@ foreach ($arch in $architectures) {
         'node_modules\electron-builder\cli.js',
         '--win',
         "--$arch"
-    )
+    ) + $builderConfigArgs
     if ($useStore) {
         $arguments += '--config.compression=store'
         $arguments += '--config.nsis.differentialPackage=false'
@@ -95,13 +114,14 @@ foreach ($arch in $architectures) {
 }
 
 if ($Sign) {
-    $package = Get-Content -Raw -LiteralPath (Join-Path $projectRoot 'package.json') |
+    $package = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $projectRoot 'package.json') |
         ConvertFrom-Json
     & powershell `
         -NoProfile `
         -ExecutionPolicy Bypass `
         -File (Join-Path $PSScriptRoot 'sign-release.ps1') `
         -Version $package.version `
+        -Product $Product `
         -RequireTrustedPublisher
     if ($LASTEXITCODE -ne 0) {
         throw 'Release signing failed.'

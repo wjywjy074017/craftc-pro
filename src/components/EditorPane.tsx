@@ -144,7 +144,7 @@ export function EditorPane({
       beforeMount={beforeMount}
       onMount={handleMount}
       onChange={(nextValue) => onChange(nextValue ?? '')}
-      theme={theme === 'dark' ? 'vs-dark' : 'vs'}
+      theme={theme === 'dark' ? 'craftc-dark' : 'craftc-light'}
       loading={<div className="editor-loading">正在加载本地编辑器…</div>}
       options={{
         automaticLayout: true,

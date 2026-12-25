@@ -7,6 +7,7 @@ import {
   useRef,
 } from 'react'
 import type { ResolvedTheme } from '../theme'
+import { PRODUCT_NAME } from '../../shared/product'
 
 export interface TerminalHandle {
   write(data: string): void
@@ -29,49 +30,49 @@ interface TerminalPaneProps {
 function terminalTheme(theme: ResolvedTheme) {
   if (theme === 'light') {
     return {
-      background: '#f8fafc',
-      foreground: '#1f2937',
-      cursor: '#0f9f75',
-      selectionBackground: '#bae6fd',
-      black: '#1f2937',
-      red: '#c9362b',
-      green: '#087f5b',
-      yellow: '#9a6700',
-      blue: '#1d4ed8',
-      magenta: '#7e22ce',
-      cyan: '#0e7490',
-      white: '#f8fafc',
-      brightBlack: '#64748b',
-      brightRed: '#dc2626',
-      brightGreen: '#059669',
-      brightYellow: '#b45309',
-      brightBlue: '#2563eb',
-      brightMagenta: '#9333ea',
-      brightCyan: '#0891b2',
+      background: '#faf9f5',
+      foreground: '#29261f',
+      cursor: '#c96442',
+      selectionBackground: '#e9d6ca',
+      black: '#29261f',
+      red: '#b4432f',
+      green: '#5f7a52',
+      yellow: '#8a5a22',
+      blue: '#5c7a8c',
+      magenta: '#7d6a99',
+      cyan: '#5c8596',
+      white: '#faf9f5',
+      brightBlack: '#6e6a5e',
+      brightRed: '#c0533d',
+      brightGreen: '#6f8a5a',
+      brightYellow: '#94652e',
+      brightBlue: '#7d97ab',
+      brightMagenta: '#8b78a6',
+      brightCyan: '#7fa0ad',
       brightWhite: '#ffffff',
     }
   }
   return {
-    background: '#080b10',
-    foreground: '#c9d1d9',
-    cursor: '#63e6be',
-    selectionBackground: '#264f78',
-    black: '#0d1117',
-    red: '#ff7b72',
-    green: '#7ee787',
-    yellow: '#d29922',
-    blue: '#79c0ff',
-    magenta: '#d2a8ff',
-    cyan: '#56d4dd',
-    white: '#f0f6fc',
-    brightBlack: '#6e7681',
-    brightRed: '#ffa198',
-    brightGreen: '#aff5b4',
-    brightYellow: '#e3b341',
-    brightBlue: '#a5d6ff',
-    brightMagenta: '#e2c5ff',
-    brightCyan: '#76e3ea',
-    brightWhite: '#ffffff',
+    background: '#1c1b1a',
+    foreground: '#e6e2d8',
+    cursor: '#d97757',
+    selectionBackground: '#4a3a32',
+    black: '#1f1e1d',
+    red: '#e07a66',
+    green: '#a4b08a',
+    yellow: '#d9a85f',
+    blue: '#8fb0c4',
+    magenta: '#a79bc0',
+    cyan: '#8fb3bf',
+    white: '#ece9e0',
+    brightBlack: '#8f8a7e',
+    brightRed: '#f0a08e',
+    brightGreen: '#bcc4a1',
+    brightYellow: '#e6bf83',
+    brightBlue: '#a9c4d4',
+    brightMagenta: '#c4b9d6',
+    brightCyan: '#a9c6d0',
+    brightWhite: '#fff8f2',
   }
 }
 
@@ -162,7 +163,7 @@ export const TerminalPane = forwardRef<TerminalHandle, TerminalPaneProps>(
       terminal.open(containerRef.current)
       fit.fit()
       resizeRef.current(terminal.cols, terminal.rows)
-      terminal.writeln('\x1b[38;5;244mCraftC Pro Terminal — 输出保持原始 ANSI 序列\x1b[0m')
+      terminal.writeln(`\x1b[38;5;244m${PRODUCT_NAME} Terminal — 输出保持原始 ANSI 序列\x1b[0m`)
       const dataDisposable = terminal.onData((data) => {
         if (!interactiveRef.current) return
         if (rawInputRef.current) {

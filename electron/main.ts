@@ -44,6 +44,7 @@ import { RunCoordinator } from './core/RunCoordinator'
 import { RuntimeRegistry } from './core/RuntimeRegistry'
 import { DebugService } from './core/DebugService'
 import { UpdateService } from './core/UpdateService'
+import { PRODUCT, PRODUCT_NAME } from '../shared/product'
 
 let mainWindow: BrowserWindow | null = null
 let projectRoot = ''
@@ -52,6 +53,11 @@ let lspManager: LspManager | null = null
 let debugService: DebugService | null = null
 let updateService: UpdateService | null = null
 
+// 专属版使用独立的用户数据目录（%APPDATA%\<产品名>），与完整版和其他专属版互不干扰。
+if (PRODUCT) {
+  app.setName(PRODUCT.productName)
+  app.setPath('userData', path.join(app.getPath('appData'), PRODUCT.productName))
+}
 if (process.env.CRAFTC_USER_DATA_DIR) {
   app.setPath('userData', path.resolve(process.env.CRAFTC_USER_DATA_DIR))
 }
@@ -149,6 +155,34 @@ const DEFAULT_STARTER_FILES: Record<string, string> = {
   'README.md': `# CraftC Pro Starter\n\n点击右上角“运行”，编辑器会根据当前 Tab 自动选择 C、C++、Java 或 Python 引擎。\n`,
 }
 
+const STARTER_BY_LANGUAGE: Record<string, { fileName: string; content: string }> = {
+  c: {
+    fileName: 'main.c',
+    content: `#include <stdio.h>\n\nint main(void) {\n    printf("你好，%PRODUCT%！\\n");\n    return 0;\n}\n`,
+  },
+  cpp: {
+    fileName: 'main.cpp',
+    content: `#include <iostream>\n\nint main() {\n    std::cout << "你好，%PRODUCT%！" << std::endl;\n    return 0;\n}\n`,
+  },
+  java: {
+    fileName: 'Main.java',
+    content: `public class Main {\n    public static void main(String[] args) {\n        System.out.println("你好，%PRODUCT%！");\n    }\n}\n`,
+  },
+  python: {
+    fileName: 'main.py',
+    content: `def main() -> None:\n    print("你好，%PRODUCT%！")\n\n\nif __name__ == "__main__":\n    main()\n`,
+  },
+}
+
+function starterFiles(): Record<string, string> {
+  if (!PRODUCT) return DEFAULT_STARTER_FILES
+  const starter = STARTER_BY_LANGUAGE[PRODUCT.language]!
+  return {
+    [starter.fileName]: starter.content.replaceAll('%PRODUCT%', PRODUCT.productName),
+    'README.md': `# ${PRODUCT.productName} Starter\n\n${PRODUCT.description}\n\n点击右上角“运行”，${PRODUCT.productName} 会使用内置工具链编译并运行当前 ${PRODUCT.mark} 文件。AI 助手已针对 ${PRODUCT.mark} 语言定制。\n`,
+  }
+}
+
 async function readWorkspaceConfig(): Promise<string | null> {
   try {
     const configPath = path.join(app.getPath('userData'), 'workspace.json')
@@ -181,14 +215,14 @@ async function ensureStarterWorkspace(): Promise<string> {
 
   const root = path.join(
     app.getPath('documents'),
-    'CraftC Pro Projects',
+    PRODUCT?.starterDirName ?? 'CraftC Pro Projects',
     'Starter',
   )
   const service = new ProjectService(root)
   await service.ensureRoot()
   const entries = await fs.readdir(root)
   if (entries.length === 0) {
-    for (const [fileName, content] of Object.entries(DEFAULT_STARTER_FILES)) {
+    for (const [fileName, content] of Object.entries(starterFiles())) {
       await fs.writeFile(path.join(root, fileName), content, 'utf8')
     }
   }
@@ -253,6 +287,8 @@ async function registerIpcHandlers(): Promise<void> {
       }
     },
     onQuit: () => app.quit(),
+    userAgentProduct: PRODUCT ? PRODUCT.repo : undefined,
+    defaultAppExeName: PRODUCT?.appExeName,
   })
   runCoordinator = new RunCoordinator(runtimes, emitRunEvent)
   debugService = new DebugService(
@@ -273,7 +309,7 @@ async function registerIpcHandlers(): Promise<void> {
   })
   ipcMain.handle('workspace:chooseRoot', async () => {
     const result = await dialog.showOpenDialog(mainWindow!, {
-      title: '选择 CraftC 工程目录',
+      title: `选择 ${PRODUCT_NAME} 工程目录`,
       properties: ['openDirectory', 'createDirectory'],
     })
     if (result.canceled || !result.filePaths[0]) return null
@@ -498,7 +534,7 @@ function createWindow(): void {
     minWidth: 360,
     minHeight: 560,
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#0d1117' : '#f3f6fa',
-    title: 'CraftC Pro',
+    title: PRODUCT_NAME,
     show: false,
     webPreferences: {
       preload: path.join(app.getAppPath(), 'dist-electron', 'preload.mjs'),

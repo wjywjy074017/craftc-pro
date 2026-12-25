@@ -1,19 +1,34 @@
 import type { UpdateReleaseInfo } from '../../shared/types'
 import updateConfig from '../../update-config.json'
+import { PRODUCT } from '../../shared/product'
 
-export const UPDATE_OWNER = updateConfig.owner
-export const UPDATE_REPO_NAME = updateConfig.repo
+// 专属版（C / C++ / Java / Python）使用 products.json 里的独立身份与更新通道；
+// 完整多语言版继续使用 update-config.json。
+const activeUpdateConfig = PRODUCT
+  ? {
+      owner: PRODUCT.owner,
+      repo: PRODUCT.repo,
+      productName: PRODUCT.productName,
+      appExeName: PRODUCT.appExeName,
+      assetNamePattern: PRODUCT.assetNamePattern,
+      pagesBase: PRODUCT.pagesBase,
+      mirrorPrefixes: updateConfig.mirrorPrefixes,
+    }
+  : updateConfig
+
+export const UPDATE_OWNER = activeUpdateConfig.owner
+export const UPDATE_REPO_NAME = activeUpdateConfig.repo
 export const UPDATE_REPO = `${UPDATE_OWNER}/${UPDATE_REPO_NAME}`
-export const UPDATE_PRODUCT_NAME = updateConfig.productName
-export const UPDATE_APP_EXE_NAME = updateConfig.appExeName
-export const UPDATE_ASSET_NAME_PATTERN = updateConfig.assetNamePattern
-export const UPDATE_PAGES_BASE = updateConfig.pagesBase.replace(/\/+$/u, '')
+export const UPDATE_PRODUCT_NAME = activeUpdateConfig.productName
+export const UPDATE_APP_EXE_NAME = activeUpdateConfig.appExeName
+export const UPDATE_ASSET_NAME_PATTERN = activeUpdateConfig.assetNamePattern
+export const UPDATE_PAGES_BASE = activeUpdateConfig.pagesBase.replace(/\/+$/u, '')
 export const UPDATE_MANIFEST_URL = `${UPDATE_PAGES_BASE}/updates/latest.json`
 export const UPDATE_RELEASES_API = `https://api.github.com/repos/${UPDATE_REPO}/releases/latest`
 export const UPDATE_RELEASES_PAGE = `https://github.com/${UPDATE_REPO}/releases`
 export const UPDATE_RAW_MANIFEST_URL = `https://raw.githubusercontent.com/${UPDATE_REPO}/main/docs/updates/latest.json`
-export const UPDATE_MIRROR_PREFIXES: string[] = Array.isArray(updateConfig.mirrorPrefixes)
-  ? updateConfig.mirrorPrefixes.filter(
+export const UPDATE_MIRROR_PREFIXES: string[] = Array.isArray(activeUpdateConfig.mirrorPrefixes)
+  ? activeUpdateConfig.mirrorPrefixes.filter(
       (item): item is string => typeof item === 'string' && item.length > 0,
     )
   : []

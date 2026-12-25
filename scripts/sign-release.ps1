@@ -2,6 +2,8 @@ param(
     [string]$CertificateThumbprint = '',
     [string]$CertificateSubject = 'CN=CraftC Local Development',
     [string]$Version = '',
+    [ValidateSet('full', 'c', 'cpp', 'java', 'python')]
+    [string]$Product = 'full',
     [switch]$RequireTrustedPublisher,
     [switch]$IncludePortable
 )
@@ -9,6 +11,23 @@ param(
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $releaseRoot = Join-Path $projectRoot 'release'
+$productName = 'CraftC Pro'
+$exeName = 'CraftC Pro.exe'
+$assetNamePattern = 'CraftC Pro-{version}-Setup-x64.exe'
+if ($Product -ne 'full') {
+    $products = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $projectRoot 'products.json') | ConvertFrom-Json
+    $productConfig = $products.$Product
+    if (-not $productConfig) { throw "Unknown product: $Product" }
+    $productName = $productConfig.productName
+    $exeName = $productConfig.appExeName
+    $assetNamePattern = $productConfig.assetNamePattern
+    $releaseRoot = Join-Path $releaseRoot ("products\" + $Product)
+}
+$installerPattern = if ($Version) {
+    $assetNamePattern.Replace('{version}', $Version).Replace('Setup-x64', 'Setup-*')
+} else {
+    $assetNamePattern.Replace('{version}', '*').Replace('Setup-x64', 'Setup-*')
+}
 
 $certificate = if ($CertificateThumbprint) {
     Get-Item -LiteralPath "Cert:\CurrentUser\My\$CertificateThumbprint"
@@ -43,17 +62,17 @@ if (-not $signTool) {
 
 $targets = @(
     Get-ChildItem -LiteralPath $releaseRoot `
-        -Filter $(if ($Version) { "CraftC Pro-$Version-Setup-*.exe" } else { 'CraftC Pro-*-Setup-*.exe' }) `
+        -Filter $installerPattern `
         -ErrorAction SilentlyContinue
-    Get-Item -LiteralPath (Join-Path $releaseRoot 'win-unpacked\CraftC Pro.exe') `
+    Get-Item -LiteralPath (Join-Path $releaseRoot "win-unpacked\$exeName") `
         -ErrorAction SilentlyContinue
-    Get-Item -LiteralPath (Join-Path $releaseRoot 'win-arm64-unpacked\CraftC Pro.exe') `
+    Get-Item -LiteralPath (Join-Path $releaseRoot "win-arm64-unpacked\$exeName") `
         -ErrorAction SilentlyContinue
 ) | Where-Object { $_ }
 
 if ($IncludePortable) {
     $targets = @($targets) + @(
-        Get-ChildItem -LiteralPath $releaseRoot -Filter 'CraftC Pro-*-Portable-*.exe' `
+        Get-ChildItem -LiteralPath $releaseRoot -Filter "$productName-*-Portable-*.exe" `
             -ErrorAction SilentlyContinue
     )
 }

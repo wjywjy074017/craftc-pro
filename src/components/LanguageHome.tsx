@@ -7,10 +7,14 @@ import {
   LANGUAGE_ORDER,
   LANGUAGE_PROFILES,
 } from '../languageProfiles'
+import { productAllowsFile } from '../../shared/product'
 import { basename, languageFromPath } from '../utils'
 
 interface LanguageHomeProps {
   selectedLanguage: LanguageId | null
+  /** 专属版锁定语言：锁定后不显示语言选择页，只展示该语言工作台。 */
+  lockedLanguage?: LanguageId | null
+  productName?: string | null
   projectRoot: string
   sourceFiles: string[]
   runtimes: RuntimeInfo[]
@@ -34,6 +38,8 @@ function lspStateLabel(status: LspServerStatus | undefined): string {
 
 export function LanguageHome({
   selectedLanguage,
+  lockedLanguage = null,
+  productName = null,
   projectRoot,
   sourceFiles,
   runtimes,
@@ -45,7 +51,8 @@ export function LanguageHome({
   onCreateStarter,
   onAskAi,
 }: LanguageHomeProps) {
-  if (!selectedLanguage) {
+  const activeLanguage = lockedLanguage ?? selectedLanguage
+  if (!activeLanguage) {
     return (
       <section className="language-home" aria-label="选择编程语言">
         <header className="language-home-header">
@@ -98,32 +105,40 @@ export function LanguageHome({
     )
   }
 
-  const profile = LANGUAGE_PROFILES[selectedLanguage]
-  const runtime = runtimes.find((item) => item.language === selectedLanguage)
+  const profile = LANGUAGE_PROFILES[activeLanguage]
+  const runtime = runtimes.find((item) => item.language === activeLanguage)
   const lspStatus =
-    lspStatuses.find((item) => item.language === selectedLanguage) ??
-    (selectedLanguage === 'cpp'
+    lspStatuses.find((item) => item.language === activeLanguage) ??
+    (activeLanguage === 'cpp'
       ? lspStatuses.find((item) => item.language === 'c')
       : undefined)
   const languageFiles = sourceFiles
-    .filter((relativePath) => languageFromPath(relativePath) === selectedLanguage)
+    .filter(
+      (relativePath) =>
+        languageFromPath(relativePath) === activeLanguage &&
+        (!lockedLanguage || productAllowsFile(relativePath)),
+    )
     .slice(0, 12)
 
   return (
     <section
-      className={`language-workbench language-tone-${selectedLanguage}`}
-      aria-label={`${profile.label} 专属工作台`}
+      className={`language-workbench language-tone-${activeLanguage}`}
+      aria-label={`${productName ?? profile.label} 专属工作台`}
     >
       <header className="language-workbench-header">
         <span className="language-workbench-mark">{profile.mark}</span>
         <div>
-          <span className="language-home-kicker">{profile.badge}</span>
-          <h1>{profile.label} 专属工作台</h1>
+          <span className="language-home-kicker">
+            {productName ? `${productName} · ${profile.badge}` : profile.badge}
+          </span>
+          <h1>{productName ? `${productName} 专属工作台` : `${profile.label} 专属工作台`}</h1>
           <p>{profile.description}</p>
         </div>
-        <button className="secondary-button" onClick={onResetLanguage}>
-          更换语言
-        </button>
+        {lockedLanguage ? null : (
+          <button className="secondary-button" onClick={onResetLanguage}>
+            更换语言
+          </button>
+        )}
       </header>
 
       <div className="language-workbench-grid">
@@ -156,13 +171,13 @@ export function LanguageHome({
           </button>
           <button
             className="secondary-button language-create-button"
-            onClick={() => onCreateStarter(selectedLanguage)}
+            onClick={() => onCreateStarter(activeLanguage)}
           >
             新建并打开 {profile.fileName}
           </button>
           <button
             className="language-ai-button"
-            onClick={() => onAskAi(selectedLanguage)}
+            onClick={() => onAskAi(activeLanguage)}
           >
             <span>✦</span>
             让 AI 生成 {profile.label} 示例

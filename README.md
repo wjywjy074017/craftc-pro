@@ -8,6 +8,8 @@
 
 CraftC Pro 是一个面向 Windows 的本地多语言桌面 IDE，支持 C、C++、Java 和 Python 的编辑、编译、运行、调试与 AI 辅助。项目使用 Electron + React + TypeScript 构建，代码编辑和程序运行都在本机完成，不依赖云端 IDE。
 
+> 2026-12-25：同一套源码也可构建为四款**专属版**：CraftC C、CraftC C++、CraftC Java、CraftC Python。每款只面向一种语言（专属工作台、按语言裁剪的运行时、定制的 AI 规则），保留全部 AI 助手能力，并采用低饱和 Claude 风格界面。构建方式：`powershell -NoProfile -ExecutionPolicy Bypass -File scripts\package-windows.ps1 -Architecture x64 -Product c -CompressionLevel 9`（`-Product` 可取 `c` / `cpp` / `java` / `python`；不带该参数仍构建完整多语言版）。产品定义见 `products.json`。
+
 ## 下载安装
 
 国内网络可直接访问 [CraftC Pro 下载页（GitHub Pages）](https://wjywjy074017.github.io/craftc-pro/)，无需代理即可查看更新内容并使用镜像下载。

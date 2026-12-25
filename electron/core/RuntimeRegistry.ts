@@ -11,6 +11,7 @@ import {
   runCommand,
 } from './ProcessRunner'
 import { runtimeRoots } from './RuntimeLayout'
+import { productAllowedLanguages } from '../../shared/product'
 
 interface RuntimeDefinition {
   language: LanguageId
@@ -64,6 +65,7 @@ export class RuntimeRegistry {
   }
 
   async list(force = false): Promise<RuntimeInfo[]> {
+    const allowed = productAllowedLanguages()
     if (!force && this.cache) {
       const missing = this.cache.filter((runtime) => !runtime.available)
       if (missing.length === 0) return this.cache
@@ -77,12 +79,7 @@ export class RuntimeRegistry {
       )
       return this.cache
     }
-    this.cache = await Promise.all([
-      this.detectC(),
-      this.detectCpp(),
-      this.detectJava(),
-      this.detectPython(),
-    ])
+    this.cache = await Promise.all(allowed.map((language) => this.detect(language)))
     return this.cache
   }
 
@@ -102,7 +99,13 @@ export class RuntimeRegistry {
   async get(language: LanguageId): Promise<RuntimeInfo> {
     const all = await this.list()
     const runtime = all.find((item) => item.language === language)
-    if (!runtime) throw new Error(`未注册 ${language} 运行时。`)
+    if (!runtime) {
+      throw new Error(
+        productAllowedLanguages().includes(language)
+          ? `未注册 ${language} 运行时。`
+          : `当前版本不包含 ${language} 运行时，请安装对应的专属版本。`,
+      )
+    }
     return runtime
   }
 

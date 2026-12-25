@@ -17,6 +17,11 @@ import type {
 } from '../../shared/types'
 import { LspTransport } from './LspTransport'
 import { runtimeRoots } from './RuntimeLayout'
+import {
+  PRODUCT,
+  PRODUCT_NAME,
+  productAllowsLanguage,
+} from '../../shared/product'
 
 interface ServerDefinition {
   language: LanguageId
@@ -188,7 +193,9 @@ export class LspManager {
   ) {}
 
   async getStatuses(): Promise<LspServerStatus[]> {
-    const uniqueLanguages: LanguageId[] = ['c', 'java', 'python']
+    const uniqueLanguages: LanguageId[] = PRODUCT
+      ? [PRODUCT.language]
+      : ['c', 'java', 'python']
     const statuses: LspServerStatus[] = []
     for (const language of uniqueLanguages) {
       const session = this.sessions.get(language)
@@ -210,6 +217,11 @@ export class LspManager {
   }
 
   async syncDocument(request: LspDocumentRequest): Promise<LspServerStatus> {
+    if (!productAllowsLanguage(request.language)) {
+      throw new Error(
+        `${PRODUCT_NAME} 仅支持 ${PRODUCT?.mark ?? ''} 语言服务。`,
+      )
+    }
     const session = await this.ensureSession(request.root, request.language)
     const previous = session.documents.get(request.uri)
     if (!previous) {
@@ -254,6 +266,7 @@ export class LspManager {
   }
 
   async request(request: LspFeatureRequest): Promise<LspFeatureResult | null> {
+    if (!productAllowsLanguage(request.language)) return null
     const session = this.sessions.get(request.language)
     if (!session || session.status.state !== 'ready') return null
     const method =
@@ -396,7 +409,7 @@ export class LspManager {
     const rootUri = this.pathToUri(root)
     return {
       processId: process.pid,
-      clientInfo: { name: 'CraftC Pro', version: '0.3.0' },
+      clientInfo: { name: PRODUCT_NAME, version: '0.5.8' },
       rootPath: root,
       rootUri,
       workspaceFolders: [{ uri: rootUri, name: path.basename(root) }],

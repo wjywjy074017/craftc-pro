@@ -82,7 +82,7 @@ export function DiffModal({
               keepCurrentOriginalModel
               keepCurrentModifiedModel
               language={active.language}
-              theme={theme === 'dark' ? 'vs-dark' : 'vs'}
+              theme={theme === 'dark' ? 'craftc-dark' : 'craftc-light'}
               options={{
                 automaticLayout: true,
                 readOnly: true,
